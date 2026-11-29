@@ -11,6 +11,7 @@ soCaLoi += KiemThuMuonGiaHan.RunAll();
 soCaLoi += KiemThuHangChoService.RunAll();
 soCaLoi += KiemThuHoSoService.RunAll();
 soCaLoi += KiemThuSuCoService.RunAll();
+soCaLoi += KiemThuTraCuuThongKeService.RunAll();
 
 // 0: kiểm thử đạt; 1: có ca thất bại.
 Environment.ExitCode = soCaLoi == 0 ? 0 : 1;

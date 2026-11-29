@@ -23,6 +23,7 @@ public sealed class NghiepVuMuon : IDisposable
     public GiaHanService GiaHan { get; }
     public ThanhToanService ThanhToan { get; }
     public SuCoService SuCo { get; }
+    public TraCuuThongKeService TraCuuThongKe { get; }
 
     internal NghiepVuMuon(string duongDan, CauHinhThuVien cauHinh, IDongHo dongHo,
         IDonViTruongGateway nhaTruong)
@@ -39,6 +40,7 @@ public sealed class NghiepVuMuon : IDisposable
         MuonTra = new MuonTraService(dieuPhoi, Lich, KhoSach, HangCho, phat);
         ThanhToan = new ThanhToanService(dieuPhoi, Lich, phat);
         SuCo = new SuCoService(dieuPhoi, HangCho, Lich, phat);
+        TraCuuThongKe = new TraCuuThongKeService(dieuPhoi, Lich, phat);
         GiaHan = new GiaHanService(dieuPhoi, Lich);
 
         var suKien = new ThuVienEventPublisher(GiaoDich);

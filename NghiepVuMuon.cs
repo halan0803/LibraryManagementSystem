@@ -24,6 +24,9 @@ public sealed class NghiepVuMuon : IDisposable
     public ThanhToanService ThanhToan { get; }
     public SuCoService SuCo { get; }
     public TraCuuThongKeService TraCuuThongKe { get; }
+    public SachService Sach { get; }
+    public HoSoService HoSo { get; }
+    public ThongBaoObserver ThongBao { get; }
 
     internal NghiepVuMuon(string duongDan, CauHinhThuVien cauHinh, IDongHo dongHo,
         IDonViTruongGateway nhaTruong)
@@ -35,6 +38,8 @@ public sealed class NghiepVuMuon : IDisposable
         var dieuPhoi = new BoDieuPhoi(GiaoDich, dongHo, TaiKhoan);
         The = new TheService(dieuPhoi, nhaTruong);
         HangCho = new HangChoService(dieuPhoi, Lich);
+        Sach = new SachService(dieuPhoi);
+        HoSo = new HoSoService(dieuPhoi, HangCho);
         KhoSach = new KhoSachService(dieuPhoi, HangCho);
         var phat = new PhatTheoNgay(cauHinh.DonGiaPhat);
         MuonTra = new MuonTraService(dieuPhoi, Lich, KhoSach, HangCho, phat);
@@ -45,7 +50,8 @@ public sealed class NghiepVuMuon : IDisposable
 
         var suKien = new ThuVienEventPublisher(GiaoDich);
         suKien.DangKy(new NhatKyObserver(new NhatKyService(GiaoDich)));
-        suKien.DangKy(new ThongBaoObserver(dieuPhoi, new ThongBaoTrongHeThong(GiaoDich), Lich));
+        ThongBao = new ThongBaoObserver(dieuPhoi, new ThongBaoTrongHeThong(GiaoDich), Lich);
+        suKien.DangKy(ThongBao);
         dieuPhoi.SauCommit = suKien.XuLyTonDong;
     }
 

@@ -5,7 +5,7 @@ Tài liệu xác định lớp, thuộc tính, phương thức, quan hệ và v�
 - [Phân tích yêu cầu](../Analysis/01-phan-tich-yeu-cau.md): nguồn quy tắc BR01–BR36, Q01–Q04 và phạm vi hai phân hệ.
 - [Đặc tả Use Case](../Analysis/02-use-case.md): tác nhân, đầu vào, luồng xử lý và kết quả của UC01–UC12.
 - [Kiến trúc và pattern](04-kien-truc-va-pattern.md): tổ chức các tầng, phân quyền, lưu trữ và mẫu thiết kế.
-- Sơ đồ lớp: `UML/sơ đồ lớp.drawio`.
+- Sơ đồ lớp: [`UML/SoDoLopQuanLyThuVien.drawio`](UML/SoDoLopQuanLyThuVien.drawio).
 
 ## 1. Quy ước thiết kế
 

@@ -123,7 +123,7 @@ Sinh viên và giảng viên được gọi chung là **độc giả**. Tài kho
 
 ### 4.3. Giới hạn triển khai
 
-Chương trình dự kiến dùng C# và phát triển bằng VS Code. Loại giao diện, công nghệ lưu trữ và phiên bản môi trường được xác định ở bước thiết kế, khởi tạo dự án. 
+Chương trình dùng C# trên .NET 10, phát triển bằng VS Code, giao diện Windows Forms và lưu dữ liệu bằng tệp JSON trên một máy tính. Thông số chính sách (giờ đóng cửa, đơn giá phạt, ngày nghỉ đặc biệt, đường dẫn dữ liệu) đặt trong tệp cấu hình `appsettings.json`. Chi tiết kiến trúc tại [Kiến trúc và pattern](../Design/04-kien-truc-va-pattern.md).
 
 ## 5. Yêu cầu chức năng
 
@@ -196,7 +196,7 @@ Khi cộng ngày mở cửa, không tính ngày bắt đầu. Thời hạn thẻ
 | BR10 | Sinh viên được mượn tối đa 14 ngày mở cửa, giảng viên 30 ngày mở cửa. Hạn trả được chốt khi giao sách. |
 | BR11 | Muốn mượn phải có thẻ còn hạn, còn quyền sử dụng, không còn khoản phải thu chưa thanh toán và không vượt hạn mức. Cuốn phải sẵn sàng hoặc đang giữ đúng cho người nhận. |
 | BR12 | Phải có cuốn khả dụng và bản được chọn phải đủ điều kiện giao. Không dùng tổng số lượng thay cho kiểm tra từng cuốn. |
-| BR13 | 	Một cuốn chỉ có tối đa một lượt đang chiếm quyền mượn tại một thời điểm. Dòng đã nhận trả nhưng còn nghĩa vụ tài chính được theo dõi riêng theo Q01, không tạo quyền giữ cuốn cho người mượn cũ. Việc ghi nhận dòng mượn và cập nhật trạng thái cuốn phải nhất quán. |
+| BR13 | Một cuốn chỉ có tối đa một lượt đang chiếm quyền mượn tại một thời điểm. Dòng đã nhận trả nhưng còn nghĩa vụ tài chính được theo dõi riêng theo Q01, không tạo quyền giữ cuốn cho người mượn cũ. Việc ghi nhận dòng mượn và cập nhật trạng thái cuốn phải nhất quán. |
 | BR14 | Gia hạn theo từng cuốn, tối đa một lần trong mỗi lượt mượn, chọn 3/5/7 ngày. Cuốn chưa quá hạn, thẻ còn hạn, không nợ và không có đăng ký chờ hiệu lực. |
 | BR15 | Ngày gia hạn được cộng từ hạn trả cũ theo ngày mở cửa, không tính ngày hạn cũ. Chọn 3 ngày không cho phép gia hạn thêm lần nữa. |
 | BR16 | Không cho trả rồi mượn lại ngay để vượt hàng chờ. Phải xử lý quyền ưu tiên trước khi giao lại. |

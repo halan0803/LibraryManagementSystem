@@ -20,12 +20,12 @@ Các lớp nghiệp vụ dùng chung cho hai phân hệ, không nhân đôi hồ
 | `Domain/ValueObjects` | ViTriKe biểu diễn vị trí theo giá trị | Không có định danh thực thể riêng; không tính vào 26 lớp. |
 | `Domain/Services`, `Interfaces`, `Strategies` | Lịch mở cửa, quy tắc mượn và chính sách phạt/định giá | Thực hiện cùng một chính sách cho cả hai phân hệ; không phụ thuộc WinForms. |
 | `Domain/Factories` | Tạo đúng loại độc giả | Không tạo trùng hồ sơ hoặc bỏ qua xác minh. |
-| `Application/Services` | 11 service điều phối Use Case, kiểm tra quyền và dữ liệu liên đối tượng | Không chứa thao tác điều khiển giao diện; không nhân đôi mô hình thực thể. |
-| `Application/Interfaces` | Hợp đồng lưu trữ, giao dịch, kho sách, trường, nhật ký, thông báo | Tách nghiệp vụ khỏi cách lưu JSON và cách kết nối cụ thể. |
+| `Application/Services` | 11 service điều phối Use Case và `BoDieuPhoi` dùng chung để mở giao dịch, kiểm tra quyền, chống yêu cầu lặp | Không chứa thao tác điều khiển giao diện; không nhân đôi mô hình thực thể. |
+| `Application/Interfaces` | Hợp đồng lưu trữ, giao dịch, kho sách, trường, nhật ký, thông báo và đồng hồ | Tách nghiệp vụ khỏi cách lưu JSON và cách kết nối cụ thể. |
 | `Application/Events`, `Observers` | Phát sự kiện để ghi nhật ký, tạo/gửi thông báo | Quyền nhận và dữ liệu nghiệp vụ được chốt trước; observer xử lý thông báo và nhật ký từ sự kiện đã lưu. |
-| `Infrastructure` | Cấu hình, nguồn trường giả lập, nhật ký, thông báo và hiện thực lưu trữ JSON | Thực thi hợp đồng; không tự quyết định hạn mức hoặc tỷ lệ bồi thường. |
+| `Infrastructure` | Cấu hình `appsettings.json`, đồng hồ hệ thống, nguồn trường giả lập, nhật ký, thông báo và hiện thực lưu trữ JSON | Thực thi hợp đồng; không tự quyết định hạn mức hoặc tỷ lệ bồi thường. |
 | `Presentation` | Các Form WinForms nhận dữ liệu, hiển thị kết quả, gọi service | Không trực tiếp tính phạt, quyết định quyền hay sửa trạng thái thực thể. |
-| `Program` | Khởi tạo, kết nối thành phần và điểm chạy chương trình/kiểm thử | Không dồn toàn bộ nghiệp vụ vào Main. |
+| `Program`, `AppBootstrapper`, `NghiepVuMuon` | `AppBootstrapper` nạp cấu hình và đồng hồ; `NghiepVuMuon` tạo kho JSON, service và observer; `Program` mở giao diện WinForms, hoặc chạy kiểm thử khi có tham số `--test` | Không dồn toàn bộ nghiệp vụ vào Main. |
 
 ### 2.1. Hai phân hệ
 
@@ -44,19 +44,19 @@ flowchart TD
     A --> D["Domain: thực thể và quy tắc"]
     I["Infrastructure: JSON và nguồn ngoài"] --> A
     I --> D
-    M["Program: khởi tạo và kết nối"] --> P
+    M["Program, AppBootstrapper, NghiepVuMuon: khởi tạo và kết nối"] --> P
     M --> I
     M --> A
 ```
 
-Mũi tên biểu diễn phụ thuộc mã nguồn. Application sử dụng các interface đã định nghĩa; đối tượng hiện thực được Program truyền vào lúc khởi tạo. Vì vậy Application gọi được nơi lưu JSON mà không phụ thuộc tên lớp lưu JSON cụ thể.
+Mũi tên biểu diễn phụ thuộc mã nguồn. Application sử dụng các interface đã định nghĩa; đối tượng hiện thực được `NghiepVuMuon` tạo và truyền vào lúc khởi tạo. Vì vậy Application gọi được nơi lưu JSON mà không phụ thuộc tên lớp lưu JSON cụ thể.
 
 - Domain không gọi WinForms, MessageBox, Console hoặc đọc/ghi file JSON.
 - `QuyTacMuon` nhận thực thể và dữ liệu đã được service truy vấn, không phụ thuộc IRepository của tầng Application. `LichMoCua` nhận cấu hình đã được nạp, không tự gọi ConfigurationLoader.
 - Application điều phối giao dịch, kiểm tra quyền và dữ liệu nhiều đối tượng; quy tắc của một đối tượng được thực thi trong phương thức của đối tượng đó.
 - Infrastructure hiện thực lưu trữ, kênh thông báo, nguồn trường và nhật ký; không tự quyết định hạn mức hoặc mức bồi thường.
 - Presentation chỉ nhận/hiển thị dữ liệu và gọi service; không tự thay trạng thái, cộng hạn hoặc tính phạt.
-- Program tạo một bộ thành phần dùng chung cho phiên chạy. Có thể truyền phụ thuộc qua constructor trực tiếp; không cần thêm framework DI cho bài tập.
+- `NghiepVuMuon` tạo một bộ thành phần dùng chung cho phiên chạy và truyền phụ thuộc qua constructor; dự án không dùng framework DI.
 
 ## 3. Phối hợp xử lý nghiệp vụ
 
@@ -70,17 +70,17 @@ Mũi tên biểu diễn phụ thuộc mã nguồn. Application sử dụng các 
 6. Phát các sự kiện đã lưu cho observer; lỗi gửi thông báo không làm mất giao dịch thành công.
 7. Form hiển thị kết quả hoặc lý do bị từ chối; không hiển thị lỗi như danh sách rỗng thành công.
 
-Service không tin mã vai trò do người dùng nhập. Độc giả tự thao tác phải là chủ hồ sơ/dòng mượn/đăng ký. Hạn mức, quyền nhận và công nợ được kiểm tra lại trong cùng phạm vi bảo vệ giao dịch, không chỉ tại lúc mở màn hình.
+Service không tin mã vai trò do người dùng nhập. Độc giả tự thao tác phải là chủ hồ sơ/dòng mượn/đăng ký. Hạn mức, quyền nhận và công nợ được kiểm tra lại trong cùng phạm vi bảo vệ giao dịch, không chỉ tại lúc mở màn hình. Các bước 2–6 được gom vào `BoDieuPhoi.Lenh`; service chỉ truyền hàm kiểm tra quyền và phần xử lý nghiệp vụ, không tự mở hay commit giao dịch.
 
 ### 3.2. Mượn nhiều cuốn — UC03
 
 `MuonTraService` lấy độc giả, thẻ, công nợ, nghĩa vụ trên mọi phiếu và trạng thái từng cuốn. `QuyTacMuon.KiemTraMuon` kiểm tra toàn bộ yêu cầu. `DocGia.GioiHanCuon()` xác định 3/5 cuốn; `DocGia.SoNgayMuon()` và `ILichMoCua.CongNgayMoCua()` xác định hạn 14/30 ngày mở cửa.
 
-Nếu một cuốn không hợp lệ, từ chối cả danh sách; chưa lập phiếu cho phần còn lại. Khi hợp lệ, tạo PhieuMuon/ChiTietMuon, gọi CuonSach.DanhDauMuon và cập nhật lượt giữ chỗ liên quan trong một giao dịch. Thủ thư giao sách sau khi lưu thành công. Nếu người thứ nhất nhận từ giữ chỗ, HangChoService kiểm tra lại người thứ hai theo dòng mượn mới; không cấp quyền nhận cuốn đang cho mượn.
+Nếu một cuốn không hợp lệ, từ chối cả danh sách; chưa lập phiếu cho phần còn lại. Khi hợp lệ, tạo PhieuMuon/ChiTietMuon, gọi `KhoSachService.DanhDauMuon` (bên trong gọi `CuonSach.DanhDauMuon`) và cập nhật lượt giữ chỗ liên quan trong một giao dịch. Thủ thư giao sách sau khi lưu thành công. Nếu người thứ nhất nhận từ giữ chỗ, HangChoService kiểm tra lại người thứ hai theo dòng mượn mới; không cấp quyền nhận cuốn đang cho mượn.
 
 ### 3.3. Trả sách và thu tiền — UC05
 
-`MuonTraService.TraTungCuon` ghi ngày nhận thật, tình trạng và ngày chốt phạt. `LichMoCua` đếm ngày mở cửa quá hạn, `IChinhSachPhat` tính số tiền; sự cố hỏng do SuCoService xử lý. `ThanhToanService` ghi tiền thực nhận và phân bổ vào các khoản riêng.
+`MuonTraService.TraTungCuon` ghi ngày nhận thật, tình trạng và ngày chốt phạt. `LichMoCua` đếm ngày mở cửa quá hạn, `IChinhSachPhat` tính số tiền. Nếu sách hỏng, `TraTungCuon` lập ngay `BienBanSuCo` loại hỏng, sau đó `SuCoService.ChotBoiThuong` chốt bồi thường. Nếu dòng đang có biên bản mất, việc nhận trả ghi nhận tìm lại (`BienBanSuCo.GhiTimLai`). `ThanhToanService` ghi tiền thực nhận và phân bổ vào các khoản riêng.
 
 Theo Q01, nếu đã nhận sách mà chưa thu được tiền, vẫn giữ ngày nhận thật và công nợ; không tăng phạt sau ngày nhận. Lần nộp tiền sau không tạo thêm lần trả. Cuốn dùng được phải qua HangChoService xét ưu tiên trước khi giao tiếp; khoản nợ của người cũ không làm cuốn vẫn thuộc quyền giữ của họ.
 
@@ -92,7 +92,7 @@ Người thứ hai được kiểm tra lại và có thời hạn riêng khi chu
 
 ### 3.5. Mất/hỏng, bồi thường và bản thay thế — UC08, UC09
 
-SuCoService lập sự cố, dùng chính sách định giá và phê duyệt cần thiết để chốt giá/tỷ lệ. Phạt quá hạn và bồi thường có KhoanThu riêng. ThanhToanService xác nhận tiền; bản thay thế đi qua phê duyệt và BienNhanThayThe, không được ghi như tiền thực thu.
+`SuCoService.BaoMat` lập biên bản mất; biên bản hỏng được lập khi nhận trả (mục 3.3). SuCoService dùng chính sách định giá và phê duyệt cần thiết để chốt giá/tỷ lệ. Phạt quá hạn và bồi thường có KhoanThu riêng. ThanhToanService xác nhận tiền; bản thay thế đi qua phê duyệt và BienNhanThayThe, không được ghi như tiền thực thu.
 
 Q02 chỉ tất toán mất khi đủ bồi thường và phạt đến ngày tất toán; phần phạt đã thu được khấu trừ. Tìm lại trước tất toán đi qua UC05 và đối soát chứng từ theo mục 8.1 tài liệu yêu cầu; tìm lại sau tất toán giữ lịch sử cuốn cũ thuộc người đọc. Không thu cả đủ tiền sách lẫn bản thay thế cho cùng nghĩa vụ.
 
@@ -106,21 +106,22 @@ HoSoService đối soát sách, sự cố và khoản thu của cả hai phân h
 | --- | --- |
 | `ILichMoCua`, `LichMoCua` | LaNgayMoCua, NgayMoTiep, CongNgayMoCua, DemNgayMoCua, HanNhanSauHaiNgay; nhận ngày nghỉ và giờ đóng cửa cấu hình. |
 | `QuyTacMuon` | KiemTraMuon, KiemTraGiaHan, KiemTraUngVien; tổng hợp thẻ, quyền, nợ, hạn mức, cuốn và hàng chờ. |
-| `IChinhSachPhat`, `PhatTheoNgay` | TinhPhat(soNgay: int): decimal; 5.000 đồng/ngày mở cửa, không trần. |
+| `IChinhSachPhat`, `PhatTheoNgay` | TinhPhat(soNgay: int): decimal; đơn giá nhận qua constructor từ `DonGiaPhat` (5.000 đồng/ngày mở cửa), không trần; số ngày âm tính là 0. |
 | `IChinhSachDinhGia`, `DinhGiaTheoGiaBia`, `DinhGiaThuVien` | GiaTriSach(cuon: CuonSach): decimal; ưu tiên giá bìa, thiếu thì dùng định giá có duyệt; thiếu cả hai thì không tự đặt giá. |
 | `DocGiaCreator`, `SinhVienCreator`, `GiangVienCreator` | Factory Method tạo đúng lớp SinhVien/GiangVien từ thông tin hợp lệ; lớp creator cơ sở định nghĩa phương thức tạo trừu tượng. |
 | `IRepository<T>` | LayTheoMa, LayTatCa, Luu, CapNhat; hỗ trợ truy vấn và lưu thực thể, không xóa lịch sử tùy tiện. |
-| `ITransactionManager` | BatDau, Commit, Rollback; bao trùm thay đổi cần nhất quán. Lưu JSON phải có cơ chế ghi nguyên tử/khôi phục phù hợp, không coi một loạt ghi file rời là giao dịch thành công. |
-| `IQuanLyKhoSach`, `KhoSachService` | TimCuon, DanhDauMuon, DanhDauTra; phối hợp trạng thái cuốn. |
+| `ITransactionManager` | DangGiaoDich, BatDau, Kho<T>(), Commit, Rollback; bao trùm thay đổi cần nhất quán. Lưu JSON phải có cơ chế ghi nguyên tử/khôi phục phù hợp, không coi một loạt ghi file rời là giao dịch thành công. |
+| `IQuanLyKhoSach`, `KhoSachService` | TimCuon(phien, maCuon), DanhDauMuon(phien, maCuon, maDocGia, phienBan), DanhDauTra(phien, maCuon, maDong, tinhTrang, phienBan); phối hợp trạng thái cuốn, hai hàm cập nhật chỉ chạy trong giao dịch đang mở. |
 | `IDonViTruongGateway`, `DonViTruongGiaLap` | DuDoiTuong, TinhTrang; dữ liệu giả lập ghi rõ là dữ liệu bài tập. |
 | `IKenhThongBao`, `ThongBaoTrongHeThong` | Gui(thongBao); lưu/gửi thông báo trong ứng dụng, chưa gửi email/SMS thật. |
 | `INhatKyService`, `NhatKyService` | Ghi(nhatKy); lưu người/thời điểm/đối tượng/căn cứ, không lưu mật khẩu. |
-| `IThuVienObserver`, `ThuVienEventPublisher`, `SuKienThuVien`, hai Observer | Observer: đăng ký, hủy đăng ký, phát sự kiện; NhatKyObserver ghi dấu vết và ThongBaoObserver xử lý thông báo. |
-| `CauHinhThuVien`, `ConfigurationLoader` | Nạp cấu hình lịch, giờ đóng cửa, mức phạt và đường dẫn tương đối; kiểm tra cấu hình hợp lệ trước xử lý. |
+| `IThuVienObserver`, `ThuVienEventPublisher`, `SuKienThuVien`, hai Observer | Observer: DangKy, HuyDangKy, Phat, XuLyTonDong; mỗi observer có Ten và CapNhat(suKien). NhatKyObserver ghi dấu vết, ThongBaoObserver xử lý thông báo. |
+| `CauHinhThuVien`, `ConfigurationLoader` | Nạp `appsettings.json`: ngày nghỉ đặc biệt, giờ đóng cửa, đơn giá phạt và đường dẫn dữ liệu tương đối; `KiemTra()` từ chối cấu hình sai trước khi chạy. |
+| `IDongHo`, `DongHoHeThong` | BayGio, HomNay; nguồn thời gian chung theo giờ Việt Nam, kiểm thử thay bằng đồng hồ cố định. |
+| `BoDieuPhoi` | Lenh (lệnh ghi), Doc (chỉ đọc); mở giao dịch, kiểm tra quyền, chống yêu cầu lặp, ghi sự kiện/nhật ký, commit rồi gọi xử lý sự kiện. |
 
 
-
-`ITransactionManager` được dùng bởi service điều phối ngoài cùng. Các thao tác phụ thuộc cùng nhận phạm vi giao dịch đang mở; không tự commit riêng giữa một Use Case. `IRepository<T>.Luu/CapNhat` thay đổi bản dữ liệu của giao dịch, chỉ Commit mới công bố kết quả bền vững.
+`ITransactionManager` được service mở qua `BoDieuPhoi.Lenh` hoặc `BoDieuPhoi.Doc`; không mở giao dịch lồng. Các thao tác phụ thuộc cùng nhận phạm vi giao dịch đang mở; không tự commit riêng giữa một Use Case. `IRepository<T>.Luu/CapNhat` thay đổi bản dữ liệu của giao dịch, chỉ Commit mới công bố kết quả bền vững.
 
 `ILichMoCua.CongNgayMoCua(ngayBatDau: DateOnly, soNgay: int): DateOnly` bỏ ngày bắt đầu, Chủ nhật và ngày nghỉ. `DemNgayMoCua(tuNgay: DateOnly, denNgay: DateOnly): int` đếm các ngày mở cửa sau tuNgay đến hết denNgay, trả 0 nếu denNgay không sau tuNgay. `HanNhanSauHaiNgay(lucCap: DateTimeOffset): DateTimeOffset` quy về ngày Việt Nam rồi chốt giờ đóng cửa của ngày mở cửa thứ hai sau đó.
 
@@ -130,11 +131,11 @@ Không dùng riêng trạng thái thẻ để thay thế kiểm tra ngày thực
 
 **Tạo hồ sơ độc giả.** Khi nhà trường đã xác nhận loại độc giả, Factory chọn lớp tương ứng và gọi `SinhVien(string maDocGia, string maTruong, string hoTen)` hoặc `GiangVien(string maDocGia, string maTruong, string hoTen)`. Factory trả kết quả về cho dịch vụ cấp thẻ qua kiểu cơ sở `DocGia`. Nhờ đó, hai loại độc giả dùng chung quy trình cấp thẻ nhưng vẫn có hạn mức và thời hạn mượn riêng.
 
-**Tra cứu và cập nhật cuốn sách.** Phương thức `CuonSach? TimCuon(string maCuon)` trả về `null` khi kho không có mã cuốn cần tìm. Khi lập phiếu mượn hoặc nhận trả, `MuonTraService` cần xác định đúng cuốn để tiếp tục. Nếu tra cứu không có kết quả, dịch vụ báo lỗi `KHONG_TIM_THAY` kèm mã cuốn để thủ thư kiểm tra lại.
+**Tra cứu và cập nhật cuốn sách.** Phương thức `CuonSach? TimCuon(PhienLamViec phien, string maCuon)` trả về `null` khi kho không có mã cuốn cần tìm. Khi lập phiếu mượn hoặc nhận trả, `MuonTraService` cần xác định đúng cuốn để tiếp tục. Nếu không có cuốn, dịch vụ báo lỗi `KHONG_TIM_THAY` để thủ thư kiểm tra lại mã cuốn.
 
-Kho sách dùng `void DanhDauMuon(string maCuon, string maDocGia, long phienBanDuKien)` khi giao sách và `void DanhDauTra(string maCuon, TinhTrangSach tinhTrangNhan, long phienBanDuKien)` khi nhận lại. Tham số `phienBanDuKien` là phiên bản của cuốn sách tại thời điểm thủ thư chọn cuốn. Trước khi ghi, kho đối chiếu phiên bản này với dữ liệu hiện tại và kiểm tra trạng thái lưu thông. Nếu dữ liệu đã thay đổi, kho báo lỗi `XUNG_DOT_PHIEN_BAN`. Nếu cuốn đang được mượn hoặc đang giữ cho độc giả khác, kho báo lỗi `CUON_KHONG_THE_GIAO`. Các mã lỗi được lưu trong `NghiepVuException.MaLoi` để giao diện hiển thị đúng nguyên nhân và mã cuốn liên quan.
+Kho sách dùng `void DanhDauMuon(PhienLamViec phien, string maCuon, string maDocGia, long phienBan)` khi giao sách và `void DanhDauTra(PhienLamViec phien, string maCuon, string maDong, TinhTrangSach tinhTrang, long phienBan)` khi nhận lại. Tham số `phienBan` là `PhienBanDuLieu` của cuốn sách tại thời điểm thủ thư chọn cuốn. Hai hàm này chỉ chạy trong giao dịch đang mở của `MuonTraService`. Trước khi ghi, kho đối chiếu phiên bản với dữ liệu hiện tại; nếu dữ liệu đã thay đổi, kho báo lỗi `DU_LIEU_CU`. Nếu cuốn còn dòng mượn chưa kết thúc, kho báo lỗi `DANG_MUON`; nếu cuốn đang giữ cho độc giả khác hoặc lượt giữ đã hết hạn, báo `QUYEN_NHAN`; nếu cuốn không ở trạng thái có thể giao, `CuonSach.DanhDauMuon` báo `KHONG_SAN_SANG`. Các mã lỗi được lưu trong `NghiepVuException.MaLoi` để giao diện hiển thị đúng nguyên nhân.
 
-**Tính phạt và bồi thường.** Khi nhận trả, hệ thống đếm số ngày mở cửa quá hạn rồi gọi `decimal TinhPhat(int soNgay)` để tính tiền phạt. Khi xử lý sách mất hoặc hỏng, `decimal GiaTriSach(CuonSach cuon)` xác định giá trị cuốn sách làm căn cứ bồi thường. Hệ thống ưu tiên giá bìa. Nếu thiếu giá bìa, thư viện dùng giá định lại có phê duyệt và lưu mã phê duyệt để đối chiếu. Sự cố còn thiếu căn cứ giá được giữ ở trạng thái chờ phê duyệt.
+**Tính phạt và bồi thường.** Khi nhận trả, hệ thống đếm số ngày mở cửa quá hạn rồi gọi `decimal TinhPhat(int soNgay)` để tính tiền phạt. Khi xử lý sách mất hoặc hỏng, `decimal GiaTriSach(CuonSach cuon)` xác định giá trị cuốn sách làm căn cứ bồi thường. Hệ thống ưu tiên giá bìa. Nếu thiếu giá bìa, thư viện dùng giá định lại có phê duyệt và lưu mã phê duyệt để đối chiếu. Sự cố còn thiếu căn cứ giá vẫn ở trạng thái `ChoXuLy` cho đến khi quản lý duyệt giá (`SuCoService.DuyetDinhGia`).
 
 **Lưu phiếu và phát sự kiện.** `MuonTraService` lưu phiếu mượn, các dòng mượn, trạng thái từng cuốn và lượt giữ chỗ liên quan trong cùng một giao dịch. Nếu một cuốn không đủ điều kiện giao, dịch vụ hủy toàn bộ yêu cầu. Chẳng hạn, khi hai thủ thư cùng chọn một cuốn đang sẵn sàng, chỉ yêu cầu lưu thành công trước mới lập được phiếu. Thủ thư còn lại phải tải lại trạng thái cuốn trước khi thử lại (UC03-E05).
 
@@ -146,10 +147,10 @@ Sau khi giao dịch được lưu thành công, hệ thống phát sự kiện g
 | --- | --- | --- |
 | Đăng nhập | TaiKhoanService | Người có tài khoản hợp lệ. |
 | Thẻ và hồ sơ | TheService, HoSoService | Thủ thư xử lý thẻ; quản lý xác nhận/đóng/dừng quyền theo thẩm quyền. |
-| Danh mục | SachService | Thủ thư cập nhật; quản lý phê duyệt giá/thanh lý. |
+| Danh mục | SachService, SuCoService | Thủ thư cập nhật danh mục; quản lý duyệt định giá và thanh lý (`SuCoService.DuyetDinhGia`, `DuyetThanhLy`). |
 | Mượn, trả và gia hạn | MuonTraService, GiaHanService | Thủ thư giao/nhận; độc giả chỉ tự gia hạn dòng của mình. |
 | Hàng chờ | HangChoService | Độc giả quản lý đăng ký của mình; thủ thư xử lý trong quyền. |
-| Sự cố, thay thế và thanh toán | SuCoService, SachService, ThanhToanService | Thủ thư ghi nhận/thu; quản lý phê duyệt phần được yêu cầu. |
+| Sự cố, thay thế và thanh toán | SuCoService, ThanhToanService | Thủ thư ghi nhận/thu; quản lý phê duyệt phần được yêu cầu. |
 | Tra cứu và thống kê | TraCuuThongKeService | Độc giả xem dữ liệu của mình/danh mục; nhân viên có quyền xem báo cáo tổng hợp. |
 
 Mỗi service kiểm tra quyền khi thực thi, kể cả khi được gọi trực tiếp trong kiểm thử. Tài khoản quản lý không tự được bỏ qua quy tắc. Tác vụ nội bộ nhắc quá hạn/hết lượt phải có ngữ cảnh hệ thống hợp lệ; vẫn áp dụng cùng chính sách với thao tác thủ công. Giao diện không truy cập repository để cập nhật trực tiếp.
@@ -165,7 +166,7 @@ Mỗi service kiểm tra quyền khi thực thi, kể cả khi được gọi tr
 | Sự cố và thanh toán | Minh chứng, giá/tỷ lệ, phê duyệt, khoản phải thu, chứng từ | Tách khoản phạt/bồi thường và bản thay thế; không báo đã thu khi chưa nhận tiền. |
 | Tra cứu/thống kê | Bộ lọc, khả dụng, nghĩa vụ cá nhân hoặc báo cáo theo quyền | Phân biệt số dự kiến, phải thu và thực thu; giới hạn thông tin của độc giả. |
 
-Các hàng trên là nhóm chức năng, không bắt buộc mỗi hàng tương ứng một Form. Khi tạo Form, đặt trong Presentation và gọi đúng service tại bảng UC của file 03. Ẩn nút theo vai trò giúp sử dụng thuận tiện; kiểm tra quyền tại service mới quyết định thao tác được thực hiện.
+Các hàng trên là nhóm chức năng, không bắt buộc mỗi hàng tương ứng một Form. Các Form đặt trong Presentation và gọi service theo bảng UC của file 03. Ẩn nút theo vai trò giúp sử dụng thuận tiện; kiểm tra quyền tại service mới quyết định thao tác được thực hiện.
 
 ## 6. Mẫu thiết kế
 
@@ -191,14 +192,14 @@ TheService chọn creator theo loại đã được nguồn trường xác minh.
 
 | Nhóm | Hợp đồng | Hiện thực | Nơi sử dụng |
 | --- | --- | --- | --- |
-| Phạt quá hạn | IChinhSachPhat.TinhPhat(soNgay: int): decimal | PhatTheoNgay | MuonTraService và SuCoService khi tính nghĩa vụ mất. |
+| Phạt quá hạn | IChinhSachPhat.TinhPhat(soNgay: int): decimal | PhatTheoNgay | MuonTraService khi nhận trả, SuCoService khi tính nghĩa vụ mất, ThanhToanService khi chốt lại khoản phạt, TraCuuThongKeService khi liệt kê dòng quá hạn. |
 | Định giá | IChinhSachDinhGia.GiaTriSach(cuon: CuonSach): decimal | DinhGiaTheoGiaBia, DinhGiaThuVien | SuCoService.ChotBoiThuong. |
 
-PhatTheoNgay dùng đơn giá 5.000 đồng, không trần; số ngày mở cửa được ILichMoCua tính trước khi truyền vào. Chính sách không tự lấy ngày hệ thống hoặc quyết định ngày tất toán. Số ngày âm bị từ chối.
+PhatTheoNgay nhận đơn giá qua constructor; `NghiepVuMuon` truyền `DonGiaPhat` trong `appsettings.json` (5.000 đồng), không trần. Số ngày mở cửa được ILichMoCua tính trước khi truyền vào. Chính sách không tự lấy ngày hệ thống hoặc quyết định ngày tất toán. Số ngày âm được tính như 0.
 
 DinhGiaTheoGiaBia trả giá bìa có căn cứ. Khi thiếu giá bìa, service chọn DinhGiaThuVien và kiểm tra phê duyệt đúng cuốn; chính sách này trả giá định lại hợp lệ. Thiếu cả hai nguồn thì giữ sự cố chờ xử lý, không dùng 0 làm giá mặc định. Sau khi lấy giá, SuCoService áp dụng tỷ lệ 0%, 50% hoặc 100% và lưu giá/tỷ lệ vào sự cố; đổi giá danh mục không đổi số đã chốt.
 
-Service nhận đối tượng chính sách qua constructor hoặc tham số có kiểu interface. Thay hiện thực không đổi luồng gọi. IChinhSachPhat hiện có một hiện thực chính; nhóm định giá có hai hiện thực để chứng minh khả năng thay đổi hành vi qua cùng interface.
+`IChinhSachPhat` được truyền vào service qua constructor; một đối tượng `PhatTheoNgay` tạo trong `NghiepVuMuon` được dùng chung. `IChinhSachDinhGia` được `SuCoService.ChotBoiThuong` chọn lúc chạy: cuốn có giá bìa dùng `DinhGiaTheoGiaBia`, không có thì dùng `DinhGiaThuVien`; phần tính tiền phía sau chỉ gọi qua interface. Thay hiện thực không đổi luồng gọi. IChinhSachPhat hiện có một hiện thực; nhóm định giá có hai hiện thực để chứng minh khả năng thay đổi hành vi qua cùng interface.
 
 **Kiểm chứng:** 2 ngày mở cửa quá hạn cho kết quả 10.000 đồng; không quá hạn là 0. Cuốn có giá bìa 100.000 dùng giá bìa; cuốn thiếu giá bìa có định giá được duyệt 120.000 dùng giá định lại. Hư nhẹ tương ứng 50.000/60.000; thiếu căn cứ giá bị từ chối chốt.
 
@@ -206,17 +207,17 @@ Service nhận đối tượng chính sách qua constructor hoặc tham số có
 
 | Vai trò | Thành phần |
 | --- | --- |
-| Subject | ThuVienEventPublisher, cung cấp DangKy(observer), HuyDangKy(observer), Phat(suKien). |
-| Observer | IThuVienObserver.CapNhat(suKien: SuKienThuVien): void. |
+| Subject | ThuVienEventPublisher, cung cấp DangKy(observer), HuyDangKy(observer), Phat(suKien) và XuLyTonDong() để phát lại các sự kiện đã lưu. |
+| Observer | IThuVienObserver: thuộc tính Ten (tên observer) và CapNhat(suKien: SuKienThuVien): void. |
 | Concrete Observer | NhatKyObserver, ThongBaoObserver. |
-| Dữ liệu sự kiện | SuKienThuVien: MaSuKien, LoaiSuKien, MaDoiTuong, MaDocGia nếu có, ThoiDiem, MaTaiKhoanThucHien nếu có, dữ liệu cần thiết để xử lý. |
+| Dữ liệu sự kiện | SuKienThuVien: MaSuKien, LoaiSuKien, MaDoiTuong, MaDocGia nếu có, ThoiDiem, MaTaiKhoanThucHien nếu có, NoiDung và LoaiThongBao nếu sự kiện cần gửi thông báo. |
 | Hợp đồng đầu ra | INhatKyService.Ghi và IKenhThongBao.Gui. |
 
-Program đăng ký hai observer vào publisher. Sau khi service chốt giao dịch, publisher chuyển sự kiện cho các observer. ThongBaoObserver quyết định sự kiện nào cần thông báo; không phải mọi nhật ký đều phải gửi cho độc giả. Publisher xử lý lỗi từng observer để một kênh lỗi không ngăn kênh khác.
+`NghiepVuMuon` đăng ký hai observer vào publisher và gán `BoDieuPhoi.SauCommit = XuLyTonDong`. Sau mỗi lệnh commit thành công, publisher đọc các sự kiện đã lưu và chuyển cho từng observer. ThongBaoObserver chỉ tạo thông báo khi sự kiện có LoaiThongBao và MaDocGia; không phải mọi nhật ký đều phải gửi cho độc giả. Publisher bắt lỗi từng observer để một kênh lỗi không ngăn kênh khác.
 
-Sự kiện và dấu vết bắt buộc được lưu bền vững cùng giao dịch. Mỗi observer lưu trạng thái đã xử lý theo cặp mã sự kiện/tên observer. Nếu lỗi, sự kiện vẫn còn để xử lý lại; khóa duy nhất sự kiện–người nhận–loại thông báo và sự kiện–loại nhật ký tránh tạo trùng khi khởi động lại. Không dùng observer để quyết định quyền nhận hoặc tính đúng/sai của giao dịch đã commit.
+Sự kiện và dấu vết bắt buộc được lưu bền vững cùng giao dịch. Trạng thái xử lý được lưu theo cặp mã sự kiện/tên observer (`XuLySuKien`). Nếu lỗi, sự kiện vẫn còn để xử lý lại; observer đã xử lý thành công thì được bỏ qua, và ThongBaoObserver tìm lại thông báo theo bộ mã sự kiện–người nhận–loại thông báo nên không tạo trùng khi khởi động lại. Không dùng observer để quyết định quyền nhận hoặc tính đúng/sai của giao dịch đã commit.
 
-ThongBaoObserver có thêm TaoNhacQuaHan(ngay: DateOnly) và GuiLai(maThongBao: string). Tác vụ nội bộ kiểm tra quá hạn/hết lượt khi mở ứng dụng và theo nhịp kiểm tra trong phiên chạy. Khi ứng dụng đóng, thông báo có thể được xử lý bù ở lần mở tiếp theo; việc kiểm tra hạn tại service luôn dùng thời điểm hiện tại, không cho nhận sách bằng lượt đã hết hạn chỉ vì tác vụ chưa chạy.
+ThongBaoObserver có thêm TaoNhacQuaHan(ngay: DateOnly), GuiLai(phien, maYeuCau, maThongBao) và DanhSach(phien). Thủ thư hoặc quản lý chạy kiểm tra quá hạn (`TaoNhacQuaHan`) và xử lý lượt giữ chỗ hết hạn (`HangChoService.XuLyHetLuot`) từ giao diện. Mỗi dòng quá hạn chỉ được nhắc một lần cho một hạn trả; nếu hôm trước chưa chạy, lần chạy sau vẫn nhắc bù. Việc kiểm tra hạn tại service luôn dùng thời điểm hiện tại, không cho nhận sách bằng lượt đã hết hạn chỉ vì tác vụ chưa chạy.
 
 **Kiểm chứng:** một giao dịch phát sự kiện cho cả hai observer; kênh thông báo lỗi vẫn giữ giao dịch và nhật ký. Chạy lại cùng sự kiện không tạo bản ghi trùng. Hủy đăng ký observer phải làm observer đó ngừng nhận sự kiện mới.
 
@@ -226,7 +227,7 @@ Observer giảm phụ thuộc trực tiếp giữa service nghiệp vụ và x�
 
 ### 7.1. Cấu trúc dữ liệu lưu
 
-Sử dụng một tệp dữ liệu chính `Data/thu-vien.json` chứa ảnh chụp đầy đủ trạng thái; cấu hình ở `Data/cau-hinh.json`. Cấu hình ghi đường dẫn tương đối với thư mục ứng dụng. Tệp chính có phiên bản cấu trúc và số phiên bản dữ liệu để kiểm tra khi nạp.
+Sử dụng một tệp dữ liệu chính `Data/thu-vien.json` chứa ảnh chụp đầy đủ trạng thái; cấu hình ở `appsettings.json` cùng thư mục với tệp chạy. Cấu hình ghi đường dẫn dữ liệu tương đối với thư mục ứng dụng. Tệp chính có phiên bản cấu trúc (`PhienBanCauTruc`) và số phiên bản dữ liệu (`PhienBanDuLieu`) để kiểm tra khi nạp.
 
 | Nhóm dữ liệu | Nội dung |
 | --- | --- |
@@ -235,7 +236,7 @@ Sử dụng một tệp dữ liệu chính `Data/thu-vien.json` chứa ảnh ch�
 | Sự cố và chứng từ | Sự cố, phê duyệt, khoản thu, phiếu/chi tiết thu, biên nhận thay thế, biên bản thanh lý. |
 | Truy vết | Thông báo, nhật ký, yêu cầu đã xử lý và kết quả, sự kiện cùng trạng thái xử lý của từng observer. |
 
-Mỗi thực thể chỉ có một bản lưu chính theo mã. Các danh sách trong thực thể được ghép lại từ mã liên kết khi nạp; không lưu đồng thời bản lồng nhau và bản độc lập rồi cập nhật riêng. Bản ghi độc giả có LoaiDocGia để khôi phục đúng SinhVien/GiangVien; không tạo thêm bản DocGia trùng định danh. JSON giữ ngày theo định dạng thống nhất và thời điểm có độ lệch múi giờ.
+Mỗi thực thể chỉ có một bản lưu chính theo mã; mỗi loại thực thể là một bảng trong tệp. Phần lớn quan hệ lưu bằng mã liên kết (ví dụ `ChiTietMuon.MaPhieu` trỏ tới PhieuMuon). Hai trường hợp lưu lồng: LuotGiuCho nằm trong DotGiuCho và ChiTietThu nằm trong PhieuThu; hai lớp này không có bảng riêng. Không lưu cùng một đối tượng ở cả dạng lồng và dạng bảng. Bản ghi độc giả có trường phân loại `$loai` (SinhVien hoặc GiangVien) để khôi phục đúng lớp con; không tạo thêm bản DocGia trùng định danh. JSON giữ ngày theo định dạng thống nhất và thời điểm có độ lệch múi giờ.
 
 ### 7.2. Các lớp hiện thực lưu trữ
 
@@ -256,7 +257,7 @@ Cả hai phân hệ dùng cùng data store và transaction manager.
 5. Nếu lỗi trước khi thay tệp chính, bỏ bản làm việc và giữ ảnh chụp cũ. Nếu không rõ việc thay tệp đã thành công hay chưa, đọc lại mã yêu cầu/kết quả trước khi thử lại; không tự ghi đè bằng bản cũ.
 6. Lần mở tiếp theo kiểm tra tệp chính và bản dự phòng. Không coi tệp hỏng là kho dữ liệu rỗng; phục hồi có căn cứ và thông báo rõ nếu cần đối soát.
 
-Trong phiên bản một máy, chỉ cho một tiến trình ứng dụng ghi dữ liệu tại một thời điểm; tiến trình thứ hai phải bị từ chối ghi hoặc chờ khóa. Bên trong tiến trình, khóa giao dịch ngăn hai yêu cầu đồng thời vượt hạn mức hoặc nhận cùng cuốn. PhienBanDuLieu giúp phát hiện Form giữ dữ liệu cũ, nhưng không thay thế khóa giao dịch.
+Trong phiên bản một máy, chỉ một tiến trình ứng dụng được mở tệp dữ liệu: JsonDataStore giữ tệp `.lock` suốt phiên chạy, tiến trình thứ hai bị từ chối ngay khi mở. Bên trong tiến trình, khóa giao dịch ngăn hai yêu cầu đồng thời vượt hạn mức hoặc nhận cùng cuốn. PhienBanDuLieu giúp phát hiện Form giữ dữ liệu cũ, nhưng không thay thế khóa giao dịch.
 
 ### 7.4. Chống xử lý lặp và giao nhận thật
 
@@ -266,13 +267,13 @@ Theo Q01, rollback dữ liệu không có nghĩa sách hoặc tiền thật đã
 
 ## 8. Cấu hình, lỗi và khởi tạo
 
-ConfigurationLoader đọc CauHinhThuVien gồm lịch thứ Hai–thứ Bảy, ngày nghỉ đặc biệt, giờ đóng cửa 17:00, đơn giá 5.000 đồng và đường dẫn dữ liệu. Các giá trị chính sách phải phù hợp BR/Q đã chốt; giao diện thông thường không cho tùy ý đổi chính sách.
+ConfigurationLoader đọc `appsettings.json` thành CauHinhThuVien gồm ngày nghỉ đặc biệt, giờ đóng cửa 17:00, đơn giá phạt 5.000 đồng và đường dẫn dữ liệu. Lịch mở cửa thứ Hai–thứ Bảy được cố định trong LichMoCua. `CauHinhThuVien.KiemTra()` từ chối giờ đóng cửa khác 17:00, đơn giá khác 5.000 đồng, đường dẫn tuyệt đối hoặc ngày nghỉ trùng, nên giao diện không đổi được chính sách.
 
-Program thực hiện lần lượt: nạp cấu hình → mở data store và kiểm tra dữ liệu → tạo repository/transaction manager → tạo lịch, chính sách, factory, gateway và kênh thông báo → tạo service → đăng ký observer → mở Form đăng nhập. Các service nhận đúng phụ thuộc qua constructor, cùng dùng dữ liệu và lịch của phiên chạy.
+Khi khởi động, Program tạo `AppBootstrapper`: nạp và kiểm tra `appsettings.json` → tạo đồng hồ hệ thống → tính đường dẫn dữ liệu. Program tạo nguồn trường giả lập `DonViTruongGiaLap` rồi gọi `MoNghiepVuMuon`. `NghiepVuMuon` lần lượt: mở `JsonDataStore` (khóa `.lock`, kiểm tra tệp) → tạo `JsonTransactionManager` → tạo `LichMoCua` → tạo `TaiKhoanService` và `BoDieuPhoi` → tạo `PhatTheoNgay` và các service → tạo publisher, đăng ký hai observer. Sau đó Program mở Form đăng nhập. Factory không tạo sẵn lúc khởi động; `TheService.CapThe` tạo creator khi cần. Các service nhận đúng phụ thuộc qua constructor, cùng dùng dữ liệu và lịch của phiên chạy.
 
 NghiepVuException biểu diễn vi phạm nghiệp vụ như hết hạn thẻ, vượt hạn mức hoặc không có quyền. Lỗi đọc/ghi file được xử lý riêng, giữ thông tin phục vụ đối soát; giao diện không hiển thị mật khẩu hoặc dữ liệu nhạy cảm trong thông báo lỗi. Không bắt mọi lỗi rồi trả thành công hoặc danh sách rỗng.
 
-Ngày hiện tại do chương trình cung cấp qua một nguồn thời gian chung; kiểm thử truyền ngày cố định. Ngày nhận thực tế khi cập nhật bù phải có quyền và căn cứ, không cho người đọc tùy ý lùi ngày để giảm tiền phạt.
+Ngày hiện tại lấy qua `IDongHo` (hiện thực `DongHoHeThong`, giờ Việt Nam); kiểm thử truyền đồng hồ cố định. Ngày nhận thực tế khi cập nhật bù phải có quyền và căn cứ, không cho người đọc tùy ý lùi ngày để giảm tiền phạt.
 
 ## 9. Kiểm chứng thiết kế
 

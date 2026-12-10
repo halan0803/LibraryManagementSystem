@@ -5,7 +5,7 @@ Tài liệu xác định lớp, thuộc tính, phương thức, quan hệ và v�
 - [Phân tích yêu cầu](../Analysis/01-phan-tich-yeu-cau.md): nguồn quy tắc BR01–BR36, Q01–Q04 và phạm vi hai phân hệ.
 - [Đặc tả Use Case](../Analysis/02-use-case.md): tác nhân, đầu vào, luồng xử lý và kết quả của UC01–UC12.
 - [Kiến trúc và pattern](04-kien-truc-va-pattern.md): tổ chức các tầng, phân quyền, lưu trữ và mẫu thiết kế.
-- Sơ đồ lớp: `UML/sơ đồ lớp.drawio`.
+- Sơ đồ lớp: [`UML/SoDoLopQuanLyThuVien.drawio`](UML/SoDoLopQuanLyThuVien.drawio).
 
 ## 1. Quy ước thiết kế
 
@@ -18,11 +18,11 @@ Tài liệu dùng ký hiệu UML `TenHam(thamSo: Kieu): KieuTraVe`; đây là ch
 - Dấu `?` biểu thị có thể chưa có giá trị. Các enum trong `Domain/Enums` biểu diễn những trạng thái riêng biệt, không dùng một trạng thái chung cho nhận trả, công nợ và khả dụng.
 - Thuộc tính định danh chỉ đọc; trạng thái và tiền có bộ gán không công khai. Danh sách lưu nội bộ bằng `List<T>`, cung cấp ra ngoài dưới dạng `IReadOnlyList<T>`; thay đổi qua phương thức có kiểm tra.
 - Constructor kiểm tra dữ liệu tối thiểu của đối tượng. Phương thức thực thể bảo vệ bất biến nội bộ; service kiểm tra quyền và quy tắc cần dữ liệu nhiều đối tượng. Không đặt repository hoặc lớp giao diện vào thực thể.
-- Các bảng mô tả thiết kế trước cài đặt; không dùng số file trong khung làm bằng chứng rằng hành vi nghiệp vụ đã chạy đúng.
+- Các bảng dưới đây được đối chiếu với khai báo trong `Domain/Entities`. Phương thức ghi chú `internal` chỉ được gọi từ service trong cùng dự án, không mở cho tầng giao diện.
 
 ### 1.1. Quyền sở hữu và nguồn dữ liệu
 
-Mã liên kết xác định quan hệ giữa các thực thể. Khi đọc JSON, service/repository ghép các danh sách từ mã liên kết; không tạo hai bản ghi có thể cập nhật độc lập cho cùng một thực thể. `PhieuMuon` quản lý các dòng mượn, `PhieuThu` quản lý các dòng thu và `DotGiuCho` quản lý các lượt. `KhoanThu.DanhSachChiTietThu` là danh sách tra cứu từ các dòng thu đã xác nhận, không phải bản sao chứng từ có quyền sửa riêng.
+Mã liên kết xác định quan hệ giữa các thực thể. Khi đọc JSON, service/repository ghép các danh sách từ mã liên kết; không tạo hai bản ghi có thể cập nhật độc lập cho cùng một thực thể. Mỗi `ChiTietMuon` trỏ về phiếu qua `MaPhieu`; `PhieuThu` chứa mảng `ChiTiet` các dòng thu; `DotGiuCho` chứa danh sách lượt `DanhSachLuot`. `KhoanThu` lưu số đã thu ở `SoTienDaThu`; các dòng thu liên quan được tra cứu qua `ChiTietThu.MaKhoan`.
 
 `MaSinhVien` và `MaGiangVien` là cách truy cập mã trường theo loại độc giả, lấy giá trị từ `MaTruong`; không lưu thêm một mã khác có thể lệch nhau. `TaiKhoan.VaiTro` của nhân viên phải đồng bộ với `NhanVien.VaiTro` trong cùng lần cập nhật; vai trò của phiên đăng nhập phải được kiểm tra lại trước thao tác có thẩm quyền.
 
@@ -77,7 +77,7 @@ Các mã liên kết trong bảng thể hiện quan hệ của sơ đồ lớp. 
 | `LyDoDungQuyen` | `string?` | Lý do dừng quyền sử dụng; bắt buộc khi dừng quyền. |
 | `LoaiDocGia` | `LoaiDocGia` | Loại hồ sơ; thống nhất với lớp SinhVien/GiangVien, không đổi tự do. |
 
-**Phương thức:** `SoNgayMuon(): int {abstract}`; `GioiHanCuon(): int {abstract}`; `DuocSuDung(): bool`; `DungQuyen(lyDo: string): void`.
+**Phương thức:** `SoNgayMuon(): int {abstract}`; `GioiHanCuon(): int {abstract}`; `DuocSuDung(): bool`; `DungQuyen(lyDo: string): void`; `GhiNgayRoiTruong(ngay: DateOnly): void`; `DongHoSo(lyDo: string): void`.
 
 **Bất biến:** MaTruong duy nhất; dừng quyền giữ nguyên nghĩa vụ; chỉ đóng hồ sơ khi đủ điều kiện. SinhVien/GiangVien kế thừa, không tạo hai hồ sơ độc giả cho cùng người.
 
@@ -132,8 +132,9 @@ Các mã liên kết trong bảng thể hiện quan hệ của sơ đồ lớp. 
 | `TrangThai` | `TrangThaiThe` | Trạng thái của TheThuVien, theo `TrangThaiThe`; chỉ chuyển qua nghiệp vụ hợp lệ. |
 | `NgayHieuLuc` | `DateOnly` | Ngày bắt đầu hiệu lực hiện tại; khôi phục theo UC02, tính bằng tháng lịch. |
 | `MaTheTruoc` | `string?` | Thẻ đã bị thay khi cấp lại; rỗng khi cấp mới. |
+| `LyDoKhoa` | `string?` | Lý do khóa hoặc hủy thẻ. |
 
-**Phương thức:** `ConHieuLuc(ngay: DateOnly): bool`; `GiaHanThe(ngay: DateOnly): void`; `KhoiPhucThe(ngay: DateOnly): void`; `KhoaThe(lyDo: string): void`.
+**Phương thức:** `ConHieuLuc(ngay: DateOnly): bool`; `GiaHanThe(ngay: DateOnly): void`; `KhoiPhucThe(ngay: DateOnly): void`; `KhoaThe(lyDo: string): void`; `HuyThe(lyDo: string): void`.
 
 **Bất biến:** Một thẻ hiện hành cho một độc giả; cấp lại giữ hạn cũ; hiệu lực theo ngày và trạng thái.
 
@@ -151,7 +152,7 @@ Các mã liên kết trong bảng thể hiện quan hệ của sơ đồ lớp. 
 | `MaDocGia` | `string?` | Chủ tài khoản độc giả; độc quyền với MaNhanVien. |
 | `MaNhanVien` | `string?` | Chủ tài khoản nhân viên; đúng một trong hai mã chủ sở hữu có giá trị. |
 
-**Phương thức:** `XacThuc(matKhau: string): bool`; `VoHieuHoa(): void`.
+**Phương thức:** `XacThuc(matKhau: string): bool`; `VoHieuHoa(): void`; `Khoa(): void`.
 
 **Bất biến:** Một tài khoản thuộc độc giả hoặc nhân viên, không đồng thời cả hai; vô hiệu hóa không xóa lịch sử.
 
@@ -192,7 +193,7 @@ Các mã liên kết trong bảng thể hiện quan hệ của sơ đồ lớp. 
 | `QuyenSoHuu` | `QuyenSoHuuSach` | ThuVien hoặc NguoiDoc; sách tìm lại sau tất toán thuộc người đọc theo BR34. |
 | `MaPheDuyetGia` | `string?` | Phê duyệt định giá còn hiệu lực cho giá được sử dụng. |
 
-**Phương thức:** `CoTheMuon(): bool`; `DanhDauMuon(): void`; `NhanTra(tinhTrang: TinhTrangSach): void`; `ChuyenKe(maKe: string, viTri: string?): void`; `ThanhLy(): void`.
+**Phương thức:** `CoTheMuon(): bool`; `DungDuoc(): bool`; `DanhDauMuon(): void`; `NhanTra(tinhTrang: TinhTrangSach): void`; `ChuyenKe(maKe: string, viTri: string?): void`; `ThanhLy(): void`.
 
 **Bất biến:** Mã duy nhất; không đồng thời giao cho hai người; trạng thái thay qua nghiệp vụ. Cuốn thanh lý không có kệ hiện hành.
 
@@ -258,12 +259,10 @@ Các mã liên kết trong bảng thể hiện quan hệ của sơ đồ lớp. 
 | `MaPhieu` | `string` | Mã định danh duy nhất của PhieuMuon; không đổi hoặc tái sử dụng cho bản ghi khác. |
 | `MaDocGia` | `string` | Mã liên kết tới hồ sơ DocGia. |
 | `NgayMuon` | `DateOnly` | Ngày giao sách; không tính ngày này khi cộng thời hạn mượn. |
-| `TrangThai` | `TrangThaiPhieuMuon` | Trạng thái của PhieuMuon, theo `TrangThaiPhieuMuon`; chỉ chuyển qua nghiệp vụ hợp lệ. |
 | `MaNguoiLap` | `string` | Mã liên kết tới nhân viên lập giao dịch/biên bản. |
 | `MaYeuCau` | `string` | Định danh yêu cầu chống xử lý lặp; cùng mã khác nội dung báo xung đột. |
-| `DanhSachDongMuon` | `IReadOnlyList<ChiTietMuon>` | Các dòng thuộc phiếu; phiếu được xác nhận có ít nhất một dòng. |
 
-**Phương thức:** `ThemDongMuon(dong: ChiTietMuon): void`; `XacNhanPhieu(): void`; `DaHoanTat(): bool`. DaHoanTat chỉ trả đúng khi tất cả dòng đã có NgayKetThucNghiaVu; không suy ra từ trạng thái khả dụng của cuốn.
+**Phương thức:** không có phương thức nghiệp vụ; constructor `PhieuMuon(ma, docGia, ngay, nguoiLap, yeuCau)` kiểm tra dữ liệu bắt buộc. `MuonTraService.LapPhieuMuon` tạo phiếu và các `ChiTietMuon` trong cùng một giao dịch. Phiếu được coi là hoàn tất khi mọi dòng có cùng `MaPhieu` đã có `NgayKetThucNghiaVu`.
 
 **Bất biến:** Một phiếu thuộc một độc giả; các dòng nhất quán với trạng thái cuốn; chỉ hoàn tất khi đủ điều kiện mọi dòng.
 
@@ -280,14 +279,15 @@ Các mã liên kết trong bảng thể hiện quan hệ của sơ đồ lớp. 
 | `NgayNhan` | `DateOnly?` | Ngày thực nhận sách; không ghi nếu chỉ báo mất hoặc nộp tiền. |
 | `DaGiaHan` | `bool` | Đánh dấu đã gia hạn một lần; chọn thêm 3 ngày cũng không được gia hạn lần hai. |
 | `TinhTrangKhiGiao` | `string` | Dấu vết lúc giao, căn cứ đối chiếu khi nhận. |
-| `TinhTrangKhiNhan` | `string?` | Tình trạng nhận thực tế, rỗng khi chưa nhận. |
+| `TinhTrangKhiTra` | `string?` | Tình trạng nhận thực tế, rỗng khi chưa nhận. |
+| `HanTraTruocGiaHan` | `DateOnly?` | Hạn trả trước lần gia hạn, giữ lại để tra cứu lịch sử. |
 | `TrangThai` | `TrangThaiMuon` | Trạng thái của ChiTietMuon, theo `TrangThaiMuon`; chỉ chuyển qua nghiệp vụ hợp lệ. |
 | `NgayChotPhat` | `DateOnly?` | Ngày nhận thực tế theo Q01 hoặc ngày tất toán mất theo Q02; không dùng ngày báo mất. |
 | `MaPhieu` | `string` | Phiếu chứa dòng mượn. |
 | `LoaiDocGiaLucMuon` | `LoaiDocGia` | Loại độc giả lúc giao, giữ căn cứ 14/30 và mốc 21/37 ngay cả khi hồ sơ đổi loại. |
 | `NgayKetThucNghiaVu` | `DateOnly?` | Ngày đủ điều kiện kết thúc dòng; sách mất chỉ khi tất toán Q02. |
 
-**Phương thức:** `NhanTra(ngay: DateOnly, tinhTrang: string): void`; `GiaHanMotLan(soNgay: int, ngayXuLy: DateOnly, lich: ILichMoCua): void`; `BaoMat(ngayBao: DateOnly): void`; `ChotPhat(ngay: DateOnly): void`; `KetThucNghiaVu(ngay: DateOnly): void`; `TinhNgayTre(den: DateOnly, lich: ILichMoCua): int`.
+**Phương thức:** `NhanTra(ngay: DateOnly, tinhTrang: string): void`; `GiaHanMotLan(hanMoi: DateOnly): void` (internal, hạn mới do `GiaHanService` tính bằng `ILichMoCua.CongNgayMoCua(HanTra, soNgay)`); `BaoMat(ngayBao: DateOnly): void`; `ChotNgayTatToanMat(ngay: DateOnly): void` (internal); `KetThucNghiaVu(ngay: DateOnly): void`; `TinhNgayTre(den: DateOnly, lich: ILichMoCua): int`.
 
 **Bất biến:** Chỉ gia hạn dòng đang mượn chưa quá hạn, một lần 3/5/7 ngày; không gia hạn dòng đã nhận trả hoặc đã báo mất. Kiểm tra quyền, thẻ, nợ và hàng chờ do GiaHanService thực hiện trước khi gọi. Không giả ngày nhận sách mất; nhận trả và tiền nợ tách riêng theo Q01.
 
@@ -307,8 +307,9 @@ Các mã liên kết trong bảng thể hiện quan hệ của sơ đồ lớp. 
 | `MaCuonBanDau` | `string` | Cuốn lúc đăng ký, giữ liên kết lịch sử khi chuyển bản thay thế. |
 | `MaDongNguon` | `string?` | Dòng nguồn để kiểm tra mốc thẻ; không tự suy diễn nếu thiếu. |
 | `TiepTucChoBanThayThe` | `bool?` | Chưa chọn, đồng ý hoặc không đồng ý tiếp tục; chỉ chuyển người đã đồng ý. |
+| `ThoiDiemKetThuc` | `DateTimeOffset?` | Thời điểm đăng ký bị hủy hoặc kết thúc. |
 
-**Phương thức:** `Huy(lyDo: string): void`; `KetThuc(lyDo: string): void`; `ChuyenBan(maCuonMoi: string): void`; `ConHieuLuc(): bool`.
+**Phương thức:** `Huy(lyDo: string): void`; `KetThuc(lyDo: string): void`; `ChonTiepTuc(dongY: bool): void`; `ChuyenBan(maCuonMoi: string): void`; `ConHieuLuc(): bool`.
 
 **Bất biến:** Mỗi độc giả tối đa một đăng ký hiệu lực toàn thư viện; hủy không xóa lịch sử và không đảo thứ tự.
 
@@ -356,17 +357,17 @@ Các mã liên kết trong bảng thể hiện quan hệ của sơ đồ lớp. 
 | `MaSuCo` | `string` | Mã định danh duy nhất của BienBanSuCo; không đổi hoặc tái sử dụng cho bản ghi khác. |
 | `MaDongMuon` | `string` | Mã liên kết tới ChiTietMuon xảy ra sự cố. |
 | `Loai` | `LoaiSuCo` | Loại nghiệp vụ theo `LoaiSuCo`, xác định cách xử lý tương ứng. |
-| `MucDo` | `TinhTrangSach` | Mức hỏng vật lý; khi Loai = Mat áp dụng mất sách 100%, không suy ra từ mức hỏng. |
+| `TinhTrang` | `TinhTrangSach?` | Mức hỏng vật lý; khi Loai = Mat áp dụng mất sách 100%, không suy ra từ mức hỏng. |
 | `TrangThai` | `TrangThaiSuCo` | Trạng thái của BienBanSuCo, theo `TrangThaiSuCo`; chỉ chuyển qua nghiệp vụ hợp lệ. |
-| `NgayBao` | `DateOnly` | Ngày ghi nhận mất/hỏng; báo mất không dừng phạt. |
-| `MinhChung` | `string` | Mô tả và tham chiếu bằng chứng sự cố. |
-| `GiaTriSachChot` | `decimal?` | Giá đã chốt cho sự cố, không sửa ngược khi đổi giá danh mục; rỗng nếu chờ định giá. |
+| `NgayLap` | `DateOnly` | Ngày ghi nhận mất/hỏng; báo mất không dừng phạt. |
+| `MinhChung` | `string?` | Mô tả và tham chiếu bằng chứng sự cố. |
+| `GiaTriChot` | `decimal?` | Giá đã chốt cho sự cố, không sửa ngược khi đổi giá danh mục; rỗng nếu chờ định giá. |
 | `TyLeBoiThuong` | `decimal?` | Tỷ lệ 0, 0.5 hoặc 1 ứng với mức độ; rỗng khi chưa kết luận. |
-| `NgayHoanTat` | `DateOnly?` | Ngày đủ điều kiện kết thúc sự cố; mất sách theo Q02. |
-| `MaNguoiLap` | `string` | Nhân viên lập biên bản. |
-| `MaPheDuyet` | `string?` | Phê duyệt căn cứ giá/phương án khi cần. |
+| `CanCuBoiThuong` | `string?` | Căn cứ dùng khi chốt giá và tỷ lệ bồi thường. |
+| `MaKhoanBoiThuong` | `string?` | Khoản thu bồi thường phát sinh từ sự cố; rỗng khi tỷ lệ bằng 0. |
+| `DaTimLai` | `bool` | Đánh dấu sách báo mất đã được tìm lại trước tất toán (BR33). |
 
-**Phương thức:** `LapBienBan(ngay: DateOnly, minhChung: string): void`; `GhiKetLuan(mucDo: TinhTrangSach, gia: decimal): void`; `GhiNhanTimLai(ngay: DateOnly): void`; `HoanTat(ngay: DateOnly): void`.
+**Phương thức:** constructor `BienBanSuCo(ma, dong, loai, ngayLap, minhChung, tinhTrang)` lập biên bản; `Chot(maKhoan: string?, gia: decimal, tyLe: decimal, canCu: string): void` (internal); `GhiTimLai(khoan: KhoanThu?): void` (internal); `HoanTat(): void`.
 
 **Bất biến:** Chỉ chốt giá có căn cứ; hao mòn 0%, hư nhẹ 50%, mất/hư nặng 100%; tất toán mất đúng Q02.
 
@@ -385,6 +386,7 @@ Các mã liên kết trong bảng thể hiện quan hệ của sơ đồ lớp. 
 | `LoaiDoiTuong` | `string` | Loại thực thể chịu tác động. |
 | `MaDoiTuong` | `string` | Mã đối tượng được xác định bởi LoaiDoiTuong; phải tham chiếu đúng đối tượng nghiệp vụ. |
 | `LyDo` | `string?` | Lý do từ chối hoặc giải thích quyết định. |
+| `MaDauSachThayThe` | `string?` | Đầu sách tương đương được duyệt khi loại phê duyệt là BanThayThe. |
 
 **Phương thức:** `ChapThuan(): void`; `TuChoi(lyDo: string): void`.
 
@@ -400,17 +402,14 @@ Các mã liên kết trong bảng thể hiện quan hệ của sơ đồ lớp. 
 | `Loai` | `LoaiKhoanThu` | Loại nghiệp vụ theo `LoaiKhoanThu`, xác định cách xử lý tương ứng. |
 | `SoTienChot` | `decimal` | Số phải thu tại lần chốt, không âm; không đồng nghĩa đã nhận tiền. |
 | `TrangThai` | `TrangThaiKhoanThu` | Trạng thái của KhoanThu, theo `TrangThaiKhoanThu`; chỉ chuyển qua nghiệp vụ hợp lệ. |
-| `NgayChot` | `DateOnly?` | Mốc tính số tiền đã chốt; phạt mất còn tăng đến ngày tất toán. |
-| `CachTatToan` | `CachTatToan?` | Tiền hoặc bản thay thế; bản thay thế chỉ cho phần bồi thường đủ điều kiện. |
 | `MaDocGia` | `string` | Người có nghĩa vụ. |
-| `MaDongMuon` | `string` | Dòng mượn làm phát sinh khoản. |
-| `MaSuCo` | `string?` | Sự cố nếu là bồi thường. |
-| `MaBienNhan` | `string?` | Biên nhận dùng tất toán phần bồi thường bằng sách. |
-| `DanhSachChiTietThu` | `IReadOnlyList<ChiTietThu>` | Các lần thu đã xác nhận; tổng đã thu tính từ đây, không lưu hai tổng độc lập. |
+| `MaDongMuon` | `string` | Dòng mượn làm phát sinh khoản. Sự cố liên quan trỏ tới khoản qua `BienBanSuCo.MaKhoanBoiThuong`. |
+| `SoTienDaThu` | `decimal` | Tổng tiền đã thu, chỉ tăng trong `XacNhanThuDu`. |
+| `ChoXacMinhTienNhan` | `bool` | Đánh dấu đã nhận tiền nhưng chưa xác minh được chứng từ, cần đối soát trước khi thu lại (Q01). |
 
-**Phương thức:** `SoTienConNo(): decimal`; `ChotSoTien(soTien: decimal, ngay: DateOnly): void`; `XacNhanThuDu(soTien: decimal): void`; `TatToanBangBanThayThe(bienNhan: BienNhanThayThe): void`.
+**Phương thức:** `SoTienConNo(): decimal`; `XacNhanThuDu(tien: decimal): void`; `ChotLai(tien: decimal): void` (internal); `TatToanBangSach(): void` (internal); `ChoDoiSoatTienNhan(): void` (internal); `HoanTatDoiSoat(): void` (internal); `HuyDoTimLai(): void` (internal).
 
-**Bất biến:** Tách phạt và bồi thường; không trả góp khoản đã chốt, nhưng được ghi nhận phần phạt tăng sau lần thu trước đến tất toán Q02; không thu trùng. SoTienConNo bằng số phải thu trừ tổng dòng thu đã xác nhận; khoản được hủy hoặc tất toán hợp lệ bằng bản thay thế không còn nợ. XacNhanThuDu chỉ được gọi từ ThanhToanService sau khi có chứng từ thực nhận và phải kiểm tra đủ phần còn phải thu. Chốt lại phạt không sửa số tiền trên phiếu thu cũ.
+**Bất biến:** Tách phạt và bồi thường; không trả góp khoản đã chốt, nhưng được ghi nhận phần phạt tăng sau lần thu trước đến tất toán Q02; không thu trùng. SoTienConNo bằng SoTienChot trừ SoTienDaThu, không âm; khoản ở trạng thái DaHuy hoặc DaTatToanBangSach không còn nợ. XacNhanThuDu chỉ được gọi từ ThanhToanService sau khi có chứng từ thực nhận và phải kiểm tra đủ phần còn phải thu. Chốt lại phạt không sửa số tiền trên phiếu thu cũ.
 
 ### 3.21. PhieuThu
 
@@ -419,17 +418,15 @@ Các mã liên kết trong bảng thể hiện quan hệ của sơ đồ lớp. 
 | Thuộc tính | Kiểu | Ý nghĩa và ràng buộc |
 | --- | --- | --- |
 | `MaPhieuThu` | `string` | Mã định danh duy nhất của PhieuThu; không đổi hoặc tái sử dụng cho bản ghi khác. |
-| `NgayThu` | `DateTimeOffset` | Thời điểm tiền được thực nhận. |
-| `SoTienThucThu` | `decimal` | Tổng tiền thực nhận, bằng tổng ChiTietThu; không ghi tiền của bản thay thế vào đây. |
-| `MaNguoiThu` | `string` | Mã liên kết tới nhân viên xác nhận tiền thực nhận. |
-| `MaGiaoDich` | `string` | Mã đối soát giao dịch, giúp tránh nhận/thu lại sau lỗi lưu. |
-| `HinhThuc` | `HinhThucThanhToan` | Hình thức thu tiền; không triển khai cổng thanh toán ngoài phạm vi. |
-| `TrangThai` | `TrangThaiPhieuThu` | Trạng thái của PhieuThu, theo `TrangThaiPhieuThu`; chỉ chuyển qua nghiệp vụ hợp lệ. |
-| `MaYeuCau` | `string` | Định danh yêu cầu chống xử lý lặp; cùng mã khác nội dung báo xung đột. |
 | `MaDocGia` | `string` | Người nộp tiền. |
-| `DanhSachChiTiet` | `IReadOnlyList<ChiTietThu>` | Các dòng phân bổ tiền; tổng bằng SoTienThucThu. |
+| `MaNguoiThu` | `string` | Mã liên kết tới nhân viên xác nhận tiền thực nhận. |
+| `NgayThu` | `DateOnly` | Ngày tiền được thực nhận. |
+| `CanCuThu` | `string` | Căn cứ ghi nhận khoản thu. |
+| `ChiTiet` | `ChiTietThu[]` | Các dòng phân bổ tiền vào từng khoản. |
+| `TrangThai` | `TrangThaiPhieuThu` | Trạng thái của PhieuThu, theo `TrangThaiPhieuThu`. |
+| `TongTien` | `decimal` | Thuộc tính tính toán, bằng tổng `SoTien` của `ChiTiet`; không lưu riêng và không gồm giá trị bản thay thế. |
 
-**Phương thức:** `ThemChiTiet(dong: ChiTietThu): void`; `XacNhanDaThu(): void`.
+**Phương thức:** không có. `PhieuThu` là `record` bất biến, được tạo một lần trong `ThanhToanService.XacNhanThu` sau khi đủ chi tiết; chống xử lý lặp do `BoDieuPhoi` lưu mã yêu cầu.
 
 **Bất biến:** Chỉ xác nhận tiền thực nhận; tổng chi tiết bằng tổng phiếu; xử lý lặp không tạo phiếu thứ hai.
 
@@ -444,7 +441,7 @@ Các mã liên kết trong bảng thể hiện quan hệ của sơ đồ lớp. 
 | `SoTien` | `decimal` | Số tiền thực nhận phân bổ vào một khoản, lớn hơn 0 và không thu trùng phần đã nhận. |
 | `MaPhieuThu` | `string` | Phiếu thu chứa dòng phân bổ. |
 
-**Phương thức:** `KiemTraSoTien(khoan: KhoanThu): bool`.
+**Phương thức:** không có. `ChiTietThu` là `record`; số tiền được kiểm tra tại `KhoanThu.XacNhanThuDu` trước khi tạo dòng thu.
 
 **Bất biến:** Mã duy nhất, dữ liệu hợp lệ; cập nhật thông tin không làm mất liên kết hoặc lịch sử đã phát sinh.
 
@@ -459,11 +456,10 @@ Các mã liên kết trong bảng thể hiện quan hệ của sơ đồ lớp. 
 | `MaCuonMoi` | `string` | Mã liên kết tới bản mới có mã khác cuốn cũ. |
 | `NgayNhan` | `DateOnly` | Ngày thực nhận bản thay thế, không phải ngày trả vật lý cuốn cũ. |
 | `MaSuCo` | `string` | Mã liên kết tới BienBanSuCo liên quan. |
-| `MaNguoiDuyet` | `string` | Mã liên kết tới nhân viên quản lý có thẩm quyền. |
 | `MaPheDuyet` | `string` | Phê duyệt đúng bản thay thế. |
 | `MaNguoiNhan` | `string` | Nhân viên kiểm tra và nhận bản thật. |
 
-**Phương thức:** `XacNhanBanThayThe(pheDuyet: PheDuyet): void`.
+**Phương thức:** constructor `BienNhanThayThe(ma, cu, moi, suCo, pheDuyet, nguoi, ngay)` từ chối khi mã cuốn mới trùng mã cuốn cũ (lỗi `BAN_MOI`); phê duyệt được `SuCoService.NhanBanThayThe` kiểm tra trước khi tạo biên nhận.
 
 **Bất biến:** Cuốn mới khác mã cũ, có phê duyệt tương đương; không nhận thêm nếu đã bồi thường đủ bằng tiền cùng nghĩa vụ.
 
@@ -500,7 +496,7 @@ Các mã liên kết trong bảng thể hiện quan hệ của sơ đồ lớp. 
 | `ThoiDiemTao` | `DateTimeOffset` | Thời điểm tạo bản ghi. |
 | `SoLanGui` | `int` | Số lần thử gửi, không âm; lỗi gửi không hủy giao dịch. |
 
-**Phương thức:** `DanhDauDaGui(): void`; `YeuCauGuiLai(): void`.
+**Phương thức:** `DanhDauDaGui(): void`; `DanhDauLoi(): void`; `YeuCauGuiLai(): void`.
 
 **Bất biến:** Không tạo trùng cùng sự kiện/người nhận/loại; gửi lỗi không hoàn tác giao dịch gốc.
 
@@ -520,6 +516,7 @@ Các mã liên kết trong bảng thể hiện quan hệ của sơ đồ lớp. 
 | `DuLieuTruoc` | `string?` | Dữ liệu cần truy vết trước thao tác; không chứa mật khẩu. |
 | `DuLieuSau` | `string?` | Dữ liệu cần truy vết sau thao tác; không chứa mật khẩu. |
 | `LoaiChuThe` | `LoaiChuTheThaoTac` | NguoiDung hoặc HeThong; tác vụ nội bộ có thể không có tài khoản. |
+| `MaSuKien` | `string` | Sự kiện nguồn của nhật ký, tránh ghi trùng khi xử lý lại sự kiện. |
 
 **Phương thức:** `GhiLaiThaoTac(): void`.
 
@@ -540,7 +537,7 @@ Các mã liên kết trong bảng thể hiện quan hệ của sơ đồ lớp. 
 | DauSach — TheLoai/NhaXuatBan | Một thể loại chính; 0 hoặc 1 nhà xuất bản; mỗi loại/NXB liên kết nhiều đầu sách. |
 | DauSach — CuonSach | 1 — 0..n; mỗi cuốn thuộc đúng một ấn bản. |
 | KeSach — CuonSach | Một kệ chứa nhiều cuốn; một cuốn có 0 hoặc 1 kệ hiện hành. |
-| PhieuMuon — ChiTietMuon | Composition; phiếu xác nhận có 1..n dòng, mỗi dòng thuộc một phiếu. |
+| PhieuMuon — ChiTietMuon | Association 1 — 1..n qua `ChiTietMuon.MaPhieu`; mỗi dòng thuộc đúng một phiếu, phiếu được tạo cùng các dòng trong một giao dịch. |
 | CuonSach — ChiTietMuon | Một cuốn có nhiều dòng lịch sử, tối đa một lượt đang chiếm quyền mượn tại một thời điểm. |
 | DocGia — DangKyCho | Một độc giả có nhiều đăng ký lịch sử, tối đa một đăng ký hiệu lực toàn thư viện. |
 | DotGiuCho — LuotGiuCho | Composition; đợt có 1..2 lượt, chỉ một lượt đang có quyền; không có ứng viên thì không tạo quyền nhận. |
@@ -562,7 +559,7 @@ Nhận trả vật lý, kết thúc nghĩa vụ sách và thanh toán là các t
 | `TrangThaiThe` | HienHanh, DaThayThe, DaHuy | Còn hạn được tính từ ngày hiệu lực/hết hạn; thẻ hiện hành có thể đã hết hạn và được khôi phục. |
 | `TrangThaiCuonSach` | SanSang, DangMuon, ChoXetUuTien, DangGiuCho, DangSua, Mat, DaThanhLy, KhongLuuThong | Chỉ giao cuốn sẵn sàng hoặc giữ đúng người; cuốn thuộc người đọc không được lưu thông dù còn tốt. |
 | `TrangThaiMuon` | DangMuon, DaNhanChoXuLy, MatChoXuLy, HoanTat | DaNhanChoXuLy có NgayNhan nhưng có thể còn nghĩa vụ; MatChoXuLy không có ngày nhận giả. |
-| `TrangThaiPhieuMuon` | Nhap, DangXuLy, HoanTat | Nhap chỉ ở bộ nhớ trước xác nhận; phiếu đã lưu phải có dòng hợp lệ. |
+| `TrangThaiPhieuMuon` | Nhap, DangXuLy, HoanTat | Khai báo dự phòng, hiện chưa lớp nào sử dụng; trạng thái hoàn tất của phiếu suy ra từ các dòng mượn. |
 | `TrangThaiDangKyCho` | DangCho, DaDuocChon, DangCoQuyenNhan, TamDung, DaNhan, DaHuy, DaKetThuc | Bốn trạng thái đầu còn hiệu lực khi kiểm tra một đăng ký/độc giả; ba trạng thái cuối không còn hiệu lực. |
 | `TrangThaiDotGiuCho` | DangXuLy, TamDung, KetThuc | Không mở lại đợt đã kết thúc để thêm người thứ ba trong cùng lần sẵn sàng. |
 | `TrangThaiLuotGiuCho` | ChuaKichHoat, DangCoQuyen, TamDung, DaNhan, HetLuot, DaHuy | Tạm dừng thì không có quyền giao sách; không coi lượt chưa kích hoạt là đã hết hạn. |
@@ -572,7 +569,7 @@ Nhận trả vật lý, kết thúc nghĩa vụ sách và thanh toán là các t
 | `TrangThaiPhieuThu` | ChoXacNhan, DaXacNhan | Chỉ DaXacNhan được cộng vào thực thu; không sửa/xóa phiếu đã xác nhận để điều chỉnh công nợ. |
 | `TrangThaiThongBao` | ChoGui, DaGui, GuiLoi | Thử gửi lại giữ định danh, không tạo thông báo trùng. |
 
-Các enum phân loại còn lại gồm: `LoaiDocGia` (SinhVien/GiangVien), `VaiTro` (DocGia/ThuThu/QuanLy), `TinhTrangSach` (Tot/HaoMon/HuNhe/HuNang), `LoaiSuCo` (Mat/Hong), `LoaiKhoanThu` (PhatQuaHan/BoiThuong), `LoaiPheDuyet` (DinhGia/BanThayThe/ThanhLy), `QuyetDinhPheDuyet` (ChoDuyet/ChapThuan/TuChoi), `CachTatToan` (Tien/BanThayThe), `QuyenSoHuuSach` (ThuVien/NguoiDoc), `LoaiChuTheThaoTac` (NguoiDung/HeThong), `HinhThucThanhToan` (TienMat), `LoaiThongBao` (NhacQuaHan/QuyenNhan/HetLuot/SuCoHangCho). Bản thay thế không phải một hình thức tiền thực thu.
+Các enum phân loại còn lại gồm: `LoaiDocGia` (SinhVien/GiangVien), `VaiTro` (DocGia/ThuThu/QuanLy), `TinhTrangSach` (Tot/HaoMon/HuNhe/HuNang), `LoaiSuCo` (Mat/Hong), `LoaiKhoanThu` (PhatQuaHan/BoiThuong), `LoaiPheDuyet` (DinhGia/BanThayThe/ThanhLy), `QuyetDinhPheDuyet` (ChoDuyet/ChapThuan/TuChoi), `CachTatToan` (Tien/BanThayThe), `QuyenSoHuuSach` (ThuVien/NguoiDoc), `LoaiChuTheThaoTac` (NguoiDung/HeThong), `HinhThucThanhToan` (TienMat), `LoaiThongBao` (NhacQuaHan/QuyenNhan/HetLuot/SuCoHangCho). `CachTatToan` và `HinhThucThanhToan` được khai báo dự phòng, hiện chưa lớp nào sử dụng. Bản thay thế không phải một hình thức tiền thực thu.
 
 ### 4.2. Điều kiện chuyển trạng thái quan trọng
 
@@ -597,27 +594,27 @@ Service thuộc `Application/Services` kiểm tra quyền, tải dữ liệu hi�
 
 | UC | Service và phương thức | Trách nhiệm |
 | --- | --- | --- |
-| UC01 | `TheService.CapThe()`, `CapLaiThe()` | Xác minh tư cách, cấp đúng hồ sơ, khóa thẻ cũ khi cấp lại. |
+| UC01 | `TheService.CapThe()`, `CapLaiThe()`, `DanhSach()` | Xác minh tư cách, cấp đúng hồ sơ, khóa thẻ cũ khi cấp lại. |
 | UC02 | `TheService.GiaHanThe()`, `KhoiPhucThe()` | Thẻ còn hạn gia hạn trong cửa sổ; thẻ hết hạn khôi phục đúng điều kiện. |
-| UC03 | `MuonTraService.KiemTraDieuKienMuon()`, `TinhHanTra()`, `MuonNhieuCuon()` | Kiểm tra toàn bộ danh sách; một cuốn lỗi thì từ chối cả yêu cầu. |
-| UC04 | `GiaHanService.GiaHanDongMuon()` | Gia hạn từng dòng một lần; gọi ChiTietMuon.GiaHanMotLan(). |
-| UC05 | `MuonTraService.TraTungCuon()`, `TinhPhatQuaHan()`; `ThanhToanService.GhiNhanThucThu()`, `DoiSoatKhoan()` | Nhận trả và tiền thực thu riêng; thanh toán sau nhận trả không tạo lần trả mới. |
-| UC06 | `HangChoService.DangKyCho()`, `HuyDangKy()`, `KetThucKhiMatQuyen()` | Một đăng ký hiệu lực, bảo toàn thứ tự/lịch sử. |
-| UC07 | `HangChoService.XetDotGiuCho()`, `ChuyenLuot()`, `XuLyHetLuot()`, `XetLaiNguoiHai()`, `TamDungDot()`, `ChuyenSangBanBoSung()` | Tối đa hai lượt, quyền tuần tự; người thứ hai không được nhận cuốn đang cho mượn. |
-| UC08 | `SuCoService.BaoMat()`, `GhiNhanHuHong()`, `ChotBoiThuong()`, `GhiNhanTimLai()`, `TatToanMatSach()` | Giá có căn cứ, phạt riêng; tìm lại phân nhánh trước/sau tất toán Q02. |
-| UC09 | `SuCoService.PheDuyetBanThayThe()`, `NhanBanThayThe()`; `SachService.PheDuyetThanhLy()`, `ThanhLyCuon()` | Nhận bản mới có duyệt; thanh lý có căn cứ, mã cuốn mới khác cũ. |
-| UC10 | `HoSoService.XacNhanNghiaVu()`, `DongHoSo()`, `HanCheKhiBuocRoiTruong()` | Đối soát sách/nợ, dừng quyền hoặc đóng đúng điều kiện, giữ lịch sử. |
-| UC11 | `SachService.ThemDauSach()`, `CapNhatDauSach()`, `NhapCuon()`, `ChuyenKe()`, `QuanLyDanhMuc()`, `PheDuyetDinhGia()` | Quản lý ấn bản, tác giả, thể loại, NXB, kệ và bản vật lý; không sửa trực tiếp trạng thái để bỏ qua mượn/trả. |
-| UC12 | `TraCuuThongKeService.TimSach()`, `XemNghiaVu()`, `ThongKe()` | Chỉ đọc dữ liệu đúng quyền; phân biệt dự kiến, phải thu và thực thu. |
+| UC03 | `MuonTraService.LapPhieuMuon()` | Kiểm tra toàn bộ danh sách bằng `QuyTacMuon.KiemTraMuon`; hạn trả tính bằng `ILichMoCua.CongNgayMoCua(ngay, docGia.SoNgayMuon())`; một cuốn lỗi thì từ chối cả yêu cầu. |
+| UC04 | `GiaHanService.GiaHan()` | Gia hạn từng dòng một lần; gọi `QuyTacMuon.KiemTraGiaHan` rồi `ChiTietMuon.GiaHanMotLan()`. |
+| UC05 | `MuonTraService.TraTungCuon()`; `ThanhToanService.XacNhanThu()`, `GhiChoDoiSoat()`, `DoiSoat()` | Nhận trả, tính phạt bằng `IChinhSachPhat`, lập biên bản khi sách hỏng; tiền thực thu ghi riêng; thanh toán sau nhận trả không tạo lần trả mới. |
+| UC06 | `HangChoService.DangKyCho()`, `HuyDangKy()`, `KetThucKhiMatQuyen()`, `DanhSach()` | Một đăng ký hiệu lực, bảo toàn thứ tự/lịch sử. |
+| UC07 | `HangChoService.XetDotGiuCho()`, `ChuyenLuot()`, `XuLyHetLuot()`, `XetLaiNguoiHai()`, `TamDungDot()`, `ChonTiepTuc()`, `ChuyenSangBanBoSung()`, `CacDot()` | Tối đa hai lượt, quyền tuần tự; người thứ hai không được nhận cuốn đang cho mượn. |
+| UC08 | `SuCoService.BaoMat()`, `DuyetDinhGia()`, `ChotBoiThuong()`, `ChotPhatMat()`, `TatToanMat()`; `MuonTraService.TraTungCuon()` khi sách hỏng hoặc tìm lại | Giá có căn cứ, phạt riêng; tìm lại phân nhánh trước/sau tất toán Q02. |
+| UC09 | `SuCoService.DuyetBanThayThe()`, `NhanBanThayThe()`, `DuyetThanhLy()`, `ThanhLy()` | Nhận bản mới có duyệt; thanh lý có căn cứ, mã cuốn mới khác cũ. |
+| UC10 | `HoSoService.XemNghiaVu()`, `XacNhanNghiaVu()`, `DongHoSo()`, `HanCheKhiBuocRoiTruong()`, `DanhSach()` | Đối soát sách/nợ, dừng quyền hoặc đóng đúng điều kiện, giữ lịch sử. |
+| UC11 | `SachService.ThemDauSach()`, `CapNhatDauSach()`, `NhapCuon()`, `ChuyenKe()`, `LuuTacGia()`, `LuuTheLoai()`, `LuuNhaXuatBan()`, `LuuKe()`, `NgungDungKe()`, `DanhSachDauSach()`, `DanhSachCuon()`, `DanhMuc<T>()` | Quản lý ấn bản, tác giả, thể loại, NXB, kệ và bản vật lý; không sửa trực tiếp trạng thái để bỏ qua mượn/trả. |
+| UC12 | `TraCuuThongKeService.TraCuu()`, `XemNghiaVu()`, `XemSuCo()`, `ThongKe()` | Chỉ đọc dữ liệu đúng quyền; phân biệt dự kiến, phải thu và thực thu. |
 
 ### 5.1. Hai service hỗ trợ
 
 | Service | Phương thức | Phạm vi |
 | --- | --- | --- |
-| `TaiKhoanService` | `DangNhap()`, `KiemTraQuyen()`, `VoHieuHoa()` | Xác thực, vai trò và quyền trên đối tượng ở mọi UC; không chỉ ẩn nút. |
+| `TaiKhoanService` | `DangNhap()`, `DangXuat()`, `KiemTraQuyen()`, `VoHieuHoa()` | Xác thực, vai trò và quyền trên đối tượng ở mọi UC; không chỉ ẩn nút. |
 | `KhoSachService` | `TimCuon()`, `DanhDauMuon()`, `DanhDauTra()` | Hiện thực IQuanLyKhoSach; truy cập trạng thái cuốn theo giao dịch đã kiểm tra. Không tự bỏ qua hàng chờ hoặc phê duyệt. |
 
-Tổng cộng 11 service đúng tên file: TheService, MuonTraService, GiaHanService, HangChoService, SuCoService, ThanhToanService, HoSoService, TaiKhoanService, SachService, KhoSachService, TraCuuThongKeService. Không tạo thêm service riêng chỉ để có một service cho mỗi UC.
+Tổng cộng 11 service đúng tên file: TheService, MuonTraService, GiaHanService, HangChoService, SuCoService, ThanhToanService, HoSoService, TaiKhoanService, SachService, KhoSachService, TraCuuThongKeService. Không tạo thêm service riêng chỉ để có một service cho mỗi UC. Ngoài ra `BoDieuPhoi` (`Lenh()`, `Doc()`) mở giao dịch, gọi kiểm tra quyền, chống xử lý lặp bằng `YeuCauDaXuLy`, commit rồi phát sự kiện; đây là thành phần dùng chung, không tính là service nghiệp vụ.
 
 ### 5.2. Hợp đồng gọi chung
 
@@ -625,7 +622,7 @@ Tổng cộng 11 service đúng tên file: TheService, MuonTraService, GiaHanSer
 - Ngày hiện tại lấy từ một nguồn thời gian dùng chung hoặc được truyền có kiểm soát khi kiểm thử. Người dùng không tự đổi ngày tất toán để giảm phạt.
 - Kết quả gồm mã giao dịch/đối tượng, trạng thái và lỗi nghiệp vụ; service không in Console hoặc mở MessageBox. Kiểm tra thất bại dùng NghiepVuException hoặc kết quả lỗi thống nhất.
 - Sau khi nhận thật sách/tiền mà lưu lỗi, giữ căn cứ để đối soát; rollback dữ liệu không phải trả lại sách/tiền trong thực tế.
-- UC03 cập nhật phiếu, dòng, cuốn và quyền nhận nhất quán; UC05 gọi xét hàng chờ trước khi cuốn mở cho mượn tiếp; UC09 gọi HangChoService.ChuyenSangBanBoSung() giữ thứ tự và nguồn. UC10 đọc nghĩa vụ cả hai phân hệ trước xác nhận.
+- UC03 cập nhật phiếu, dòng, cuốn và quyền nhận nhất quán; UC05 gọi xét hàng chờ trước khi cuốn mở cho mượn tiếp; UC09 (`SuCoService.NhanBanThayThe`) gọi HangChoService.ChuyenSangBanBoSung() giữ thứ tự và nguồn. UC10 đọc nghĩa vụ cả hai phân hệ trước xác nhận.
 - Mã yêu cầu, nội dung và kết quả được lưu bền vững; cùng mã/cùng nội dung trả kết quả cũ, khác nội dung báo xung đột. Không chỉ lưu mã ở RAM hoặc riêng phiếu mượn/phiếu thu.
 
 ### 5.3. Đầu vào và đầu ra của các nhóm phương thức
@@ -636,31 +633,28 @@ Mọi lệnh thay đổi nhận thêm ngữ cảnh người thực hiện đã x
 | --- | --- | --- |
 | TheService.CapThe / CapLaiThe | Mã trường/độc giả, loại độc giả, thông tin định danh; cấp lại có mã thẻ và lý do | TheThuVien được cấp; cấp lại vẫn cùng độc giả, hạn cũ và lịch sử. |
 | TheService.GiaHanThe / KhoiPhucThe | Mã thẻ; ngày xử lý từ nguồn thời gian | TheThuVien với hạn mới đúng nhánh. |
-| MuonTraService.KiemTraDieuKienMuon | DocGia, thẻ, các cuốn, số nghĩa vụ hiện tại, các khoản chưa xong và quyền nhận hiện tại | Không lỗi khi toàn bộ điều kiện đạt; không thay đổi dữ liệu. |
-| MuonTraService.TinhHanTra | DocGia, ngày mượn, lịch | DateOnly là hạn trả. |
-| MuonTraService.MuonNhieuCuon | Mã độc giả; danh sách mã cuốn không trùng và mô tả tình trạng lúc giao từng cuốn | PhieuMuon cùng các ChiTietMuon đã lưu trong một giao dịch. |
-| GiaHanService.GiaHanDongMuon | Mã dòng, số ngày 3/5/7, ngày xử lý | ChiTietMuon với hạn mới, DaGiaHan = true. |
-| MuonTraService.TraTungCuon | Mã dòng, ngày nhận thật, tình trạng vật lý và mô tả đối chiếu | ChiTietMuon sau nhận trả; các khoản phát sinh được truy vấn theo MaDongMuon. |
-| MuonTraService.TinhPhatQuaHan | ChiTietMuon, ngày chốt/tạm tính, lịch và chính sách phạt | decimal; truy vấn tạm tính không tự chốt hoặc ghi đã thu. |
-| ThanhToanService.GhiNhanThucThu | Mã độc giả, khoản cần trả, số phân bổ, tiền thực nhận, mã giao dịch, hình thức | PhieuThu và các ChiTietThu; cập nhật khoản tương ứng nhất quán. |
-| ThanhToanService.DoiSoatKhoan | Mã khoản, chứng từ/số tiền đã nhận và kết luận có căn cứ | KhoanThu cùng dấu vết đối soát; không tự hoàn tiền ngoài phạm vi. |
+| MuonTraService.LapPhieuMuon | Mã thẻ; danh sách `CuonMuon(MaCuon, PhienBan)` không trùng | `BienNhanMuon(MaPhieu, MaDong[], HanTra)`; phiếu và các dòng được lưu trong một giao dịch, kiểm tra điều kiện bằng `QuyTacMuon.KiemTraMuon`. |
+| GiaHanService.GiaHan | Mã dòng, số ngày 3/5/7; ngày xử lý lấy từ `IDongHo` | `DateOnly` là hạn trả mới; dòng có DaGiaHan = true. |
+| MuonTraService.TraTungCuon | Mã dòng, mã cuốn, phiên bản cuốn, ngày nhận thật, tình trạng vật lý, minh chứng nếu hỏng | `KetQuaTra(MaDong, MaKhoanPhat, TienPhat, MaSuCo)`; phạt tính bằng `ChiTietMuon.TinhNgayTre` và `IChinhSachPhat.TinhPhat`. |
+| ThanhToanService.XacNhanThu | Danh sách `TienThu(MaKhoan, SoTien)` và căn cứ thu | PhieuThu và các ChiTietThu; mỗi khoản gọi `KhoanThu.XacNhanThuDu`. |
+| ThanhToanService.GhiChoDoiSoat / DoiSoat | Mã khoản; bằng chứng hoặc căn cứ đối soát | KhoanThu cùng dấu vết đối soát; không tự hoàn tiền ngoài phạm vi. |
 | HangChoService.DangKyCho / HuyDangKy / KetThucKhiMatQuyen | Mã độc giả, mã cuốn hoặc mã đăng ký; lý do kết thúc | DangKyCho ở trạng thái tương ứng, giữ lịch sử. |
 | HangChoService.XetDotGiuCho | Mã cuốn, mã dòng nguồn, mã sự kiện cuốn sẵn sàng, thời điểm | DotGiuCho?; null khi không có ứng viên hợp lệ. |
 | HangChoService.ChuyenLuot / XuLyHetLuot / XetLaiNguoiHai / TamDungDot | Mã đợt, mã lượt hoặc dòng nguồn mới; thời điểm và lý do/sự kiện | Đợt, lượt và đăng ký liên quan được cập nhật cùng nhau. |
 | HangChoService.ChuyenSangBanBoSung | Mã cuốn cũ/mới, sự cố, danh sách đăng ký hiệu lực đã đồng ý tiếp tục | Các đăng ký chuyển cuốn, giữ thứ tự ban đầu và dòng nguồn; không chuyển người đã hủy. |
-| SuCoService.BaoMat / GhiNhanHuHong | Mã dòng, ngày báo/nhận, loại/mức độ, minh chứng | BienBanSuCo; chưa có căn cứ giá vẫn có thể lưu chờ xử lý. |
+| SuCoService.BaoMat | Mã dòng, minh chứng | Mã BienBanSuCo; sách hỏng được lập biên bản ngay trong `MuonTraService.TraTungCuon`. |
 | SuCoService.ChotBoiThuong | Mã sự cố, mức độ, giá và phê duyệt giá khi cần | BienBanSuCo với giá/tỷ lệ chốt và KhoanThu bồi thường khi phát sinh. |
-| SuCoService.GhiNhanTimLai / TatToanMatSach | Mã sự cố, ngày thực nhận hoặc ngày xử lý, tình trạng và chứng từ liên quan | Trạng thái sự cố, dòng, cuốn, khoản thu đúng BR33–BR35; không tất toán thiếu nghĩa vụ. |
-| SuCoService.PheDuyetBanThayThe / NhanBanThayThe | Mã sự cố; thông tin bản tương đương, người/căn cứ duyệt; nhận bản có mã cuốn mới | PheDuyet hoặc BienNhanThayThe, CuonSach mới và cập nhật phần bồi thường. |
-| SachService.PheDuyetThanhLy / ThanhLyCuon | Mã cuốn, mã sự cố nếu có, lý do và phê duyệt | PheDuyet hoặc BienBanThanhLy; cuốn rời lưu thông và bỏ kệ hiện hành. |
+| SuCoService.ChotPhatMat / TatToanMat | Mã sự cố | `NghiaVuMat` hoặc mã dòng; tất toán chỉ khi đủ bồi thường và phạt (BR35). Tìm lại trước tất toán đi qua `MuonTraService.TraTungCuon` (BR33). |
+| SuCoService.DuyetBanThayThe / NhanBanThayThe | Mã sự cố, mã đầu sách mới, căn cứ; khi nhận: mã phê duyệt, mã cuốn mới, kệ, tình trạng | PheDuyet hoặc BienNhanThayThe, CuonSach mới và cập nhật phần bồi thường. |
+| SuCoService.DuyetThanhLy / ThanhLy | Mã cuốn, căn cứ; khi thanh lý: mã phê duyệt và lý do | PheDuyet hoặc BienBanThanhLy; cuốn rời lưu thông và bỏ kệ hiện hành. |
 | HoSoService.XacNhanNghiaVu / DongHoSo / HanCheKhiBuocRoiTruong | Mã độc giả, loại thao tác, căn cứ/lý do | Kết quả đối soát và trạng thái hồ sơ; lưu người xác nhận/thời điểm. |
-| SachService.ThemDauSach / CapNhatDauSach / NhapCuon / ChuyenKe / QuanLyDanhMuc | Thông tin ấn bản/cuốn/tác giả/thể loại/NXB/kệ và mã đối tượng | Đối tượng hợp lệ đã lưu; QuanLyDanhMuc là nhóm thao tác, tách hàm theo loại dữ liệu khi cài đặt. |
-| SachService.PheDuyetDinhGia | Mã cuốn, giá định lại, căn cứ, người có quyền | PheDuyet và giá trên cuốn; không đổi ngược giá sự cố đã chốt. |
-| TraCuuThongKeService.TimSach / XemNghiaVu / ThongKe | Từ khóa, bộ lọc, mã độc giả trong phạm vi quyền, khoảng ngày | Danh sách/bảng kết quả chỉ đọc; số dự kiến, phải thu và thực thu tách riêng. |
+| SachService.ThemDauSach / CapNhatDauSach / NhapCuon / ChuyenKe / LuuTacGia / LuuTheLoai / LuuNhaXuatBan / LuuKe / NgungDungKe | Thông tin ấn bản/cuốn/tác giả/thể loại/NXB/kệ và mã đối tượng | Đối tượng hợp lệ đã lưu. |
+| SuCoService.DuyetDinhGia | Mã cuốn, giá định lại, căn cứ; người duyệt lấy từ phiên quản lý | PheDuyet và giá trên cuốn (`CuonSach.GiaDinhGia`); không đổi ngược giá sự cố đã chốt. |
+| TraCuuThongKeService.TraCuu / XemNghiaVu / XemSuCo / ThongKe | Từ khóa, bộ lọc, mã độc giả trong phạm vi quyền, khoảng ngày | Danh sách/bảng kết quả chỉ đọc; số dự kiến, phải thu và thực thu tách riêng. |
 | TaiKhoanService.DangNhap / KiemTraQuyen / VoHieuHoa | Thông tin đăng nhập hoặc tài khoản phiên; chức năng, đối tượng và lý do khi vô hiệu hóa | Phiên xác thực, kết quả kiểm tra hoặc trạng thái tài khoản; không trả mật khẩu/băm ra giao diện. |
-| KhoSachService.TimCuon / DanhDauMuon / DanhDauTra | Mã cuốn, trạng thái/phiên bản hiện tại; tình trạng nhận khi trả | CuonSach? khi tìm; cập nhật khi nằm trong giao dịch nghiệp vụ hợp lệ. |
+| KhoSachService.TimCuon / DanhDauMuon / DanhDauTra | Phiên làm việc, mã cuốn, phiên bản cuốn; mã độc giả khi mượn; mã dòng và tình trạng nhận khi trả | CuonSach? khi tìm; cập nhật khi nằm trong giao dịch nghiệp vụ hợp lệ. |
 
-Các thao tác nhiều cuốn gọi lặp phương thức xử lý từng cuốn khi quy tắc cho phép trả từng phần; riêng MuonNhieuCuon phải kiểm tra toàn bộ trước khi ghi. Trả sách không bắt buộc gọi thu tiền thành công mới được lưu ngày nhận thật.
+Các thao tác nhiều cuốn gọi lặp phương thức xử lý từng cuốn khi quy tắc cho phép trả từng phần; riêng LapPhieuMuon phải kiểm tra toàn bộ trước khi ghi. Trả sách không bắt buộc gọi thu tiền thành công mới được lưu ngày nhận thật.
 
 
 ## 6. Ánh xạ quy tắc nghiệp vụ
@@ -672,20 +666,20 @@ Các thao tác nhiều cuốn gọi lặp phương thức xử lý từng cuốn
 | BR03 | PH-A | `TheService.GiaHanThe; TheThuVien.GiaHanThe` | Cửa sổ 30 ngày, cộng 6 tháng từ hạn cũ. |
 | BR04 | PH-A | `TheService.KhoiPhucThe; TheThuVien.KhoiPhucThe` | Thẻ hết hạn, còn tư cách, không nợ; 6 tháng từ khôi phục. |
 | BR05 | PH-A+B | `QuyTacMuon.KiemTraMuon / KiemTraUngVien` | Tổng nghĩa vụ mọi phiếu, gồm mất chưa tất toán; hạn mức 3/5. |
-| BR06 | PH-A+B | `MuonTraService.TinhHanTra; TheService.GiaHanThe` | Hạn mượn không rút theo hạn thẻ; đổi thẻ không đổi hạn mượn. |
+| BR06 | PH-A+B | `MuonTraService.LapPhieuMuon; ILichMoCua.CongNgayMoCua; TheService.GiaHanThe` | Hạn mượn không rút theo hạn thẻ; đổi thẻ không đổi hạn mượn. |
 | BR07 | PH-A | `HoSoService.XacNhanNghiaVu` | Hết sách/nghĩa vụ và nợ mới xác nhận. |
 | BR08 | PH-A+B | `HoSoService.HanCheKhiBuocRoiTruong; QuyTacMuon` | Chặn quyền mới, giữ hạn cũ và quyền trả/thanh toán. |
 | BR09 | PH-A | `HoSoService.DongHoSo; TaiKhoanService.VoHieuHoa` | Chỉ đóng đủ điều kiện; giữ lịch sử theo Q04. |
-| BR10 | PH-B | `MuonTraService.TinhHanTra; DocGia.SoNgayMuon` | 14/30 ngày mở cửa, không tính ngày giao. |
-| BR11 | PH-B | `MuonTraService.MuonNhieuCuon; QuyTacMuon.KiemTraMuon` | Thẻ, quyền, nợ, hạn mức và quyền nhận từng cuốn. |
-| BR12 | PH-A+B | `KhoSachService.TimCuon; MuonTraService.MuonNhieuCuon` | Kiểm tra từng bản, không dùng tổng số sách thay thế. |
-| BR13 | PH-B | `MuonTraService.MuonNhieuCuon; CuonSach.DanhDauMuon` | Không giao trùng; dòng/cuốn lưu nhất quán. |
-| BR14 | PH-B | `GiaHanService.GiaHanDongMuon; ChiTietMuon.GiaHanMotLan` | Một lần 3/5/7, chưa quá hạn, đủ quyền/thẻ/nợ/hàng chờ. |
+| BR10 | PH-B | `MuonTraService.LapPhieuMuon; DocGia.SoNgayMuon; ILichMoCua.CongNgayMoCua` | 14/30 ngày mở cửa, không tính ngày giao. |
+| BR11 | PH-B | `MuonTraService.LapPhieuMuon; QuyTacMuon.KiemTraMuon; KhoSachService.DanhDauMuon` | Thẻ, quyền, nợ, hạn mức và quyền nhận từng cuốn. |
+| BR12 | PH-A+B | `MuonTraService.LapPhieuMuon; KhoSachService.DanhDauMuon; CuonSach.DanhDauMuon` | Kiểm tra từng bản, không dùng tổng số sách thay thế. |
+| BR13 | PH-B | `MuonTraService.LapPhieuMuon; KhoSachService.DanhDauMuon; CuonSach.DanhDauMuon` | Không giao trùng; dòng/cuốn lưu nhất quán. |
+| BR14 | PH-B | `GiaHanService.GiaHan; QuyTacMuon.KiemTraGiaHan; ChiTietMuon.GiaHanMotLan` | Một lần 3/5/7, chưa quá hạn, đủ quyền/thẻ/nợ/hàng chờ. |
 | BR15 | PH-B | `ChiTietMuon.GiaHanMotLan; LichMoCua.CongNgayMoCua` | Cộng từ hạn cũ; chọn 3 ngày không cho thêm lần hai. |
-| BR16 | PH-A+B | `MuonTraService.TraTungCuon; HangChoService.XetDotGiuCho` | Xét ưu tiên trước khi giao lại; không trả/mượn để vượt hàng. |
-| BR17 | PH-B | `MuonTraService.TraTungCuon; ChiTietMuon.NhanTra; PhieuMuon.DaHoanTat` | Xử lý từng dòng, phiếu chỉ hoàn tất khi mọi nghĩa vụ đủ điều kiện. |
-| BR18 | PH-B | `MuonTraService.MuonNhieuCuon / TraTungCuon; SuCoService.ChotBoiThuong` | Ghi tình trạng giao, đối chiếu nhận; không tính bồi thường hao mòn. |
-| BR19 | PH-B | `ThanhToanService.GhiNhanThucThu / DoiSoatKhoan` | Thu đủ khoản chốt, tách nhận trả/thanh toán Q01. |
+| BR16 | PH-A+B | `MuonTraService.TraTungCuon; KhoSachService.DanhDauTra; HangChoService.XetDotGiuCho` | Xét ưu tiên trước khi giao lại; không trả/mượn để vượt hàng. |
+| BR17 | PH-B | `MuonTraService.TraTungCuon; ChiTietMuon.NhanTra; ChiTietMuon.KetThucNghiaVu` | Xử lý từng dòng, phiếu chỉ hoàn tất khi mọi nghĩa vụ đủ điều kiện. |
+| BR18 | PH-B | `MuonTraService.LapPhieuMuon / TraTungCuon; SuCoService.ChotBoiThuong` | Ghi tình trạng giao, đối chiếu nhận; không tính bồi thường hao mòn. |
+| BR19 | PH-B | `ThanhToanService.XacNhanThu / GhiChoDoiSoat / DoiSoat; KhoanThu.XacNhanThuDu` | Thu đủ khoản chốt, tách nhận trả/thanh toán Q01. |
 | BR20 | PH-B và hỗ trợ chung | `ThongBaoObserver.TaoNhacQuaHan` | Nhắc quá hạn một ngày mở cửa, không đổi hạn trả. |
 | BR21 | PH-A | `HangChoService.DangKyCho` | Tối đa một đăng ký hiệu lực toàn thư viện, kể cả đồng thời. |
 | BR22 | PH-A | `HangChoService.DangKyCho / HuyDangKy / XetDotGiuCho` | Thời điểm và thứ tự; hủy giữ thứ tự người khác. |
@@ -695,13 +689,13 @@ Các thao tác nhiều cuốn gọi lặp phương thức xử lý từng cuốn
 | BR26 | PH-A | `HangChoService.XuLyHetLuot; DotGiuCho.KetThuc` | Không chọn người thứ ba hoặc mở đợt lách cùng lần sẵn sàng. |
 | BR27 | PH-A | `HangChoService.KetThucKhiMatQuyen; HoSoService.HanCheKhiBuocRoiTruong` | Hủy đúng lý do; không đồng nhất khóa với hết hạn thẻ. |
 | BR28 | PH-A+B | `HangChoService.TamDungDot / ChuyenSangBanBoSung; ThongBaoObserver` | Hỏng thì báo toàn hàng, chỉ chuyển người còn hiệu lực đã chọn tiếp tục. |
-| BR29 | PH-B | `MuonTraService.TinhPhatQuaHan; PhatTheoNgay.TinhPhat` | 5.000 đồng/cuốn/ngày mở cửa, không trần; ngày chốt Q01/Q02. |
-| BR30 | PH-A+B | `SuCoService.ChotBoiThuong; SachService.PheDuyetDinhGia; IChinhSachDinhGia` | 0/50/100%, giá có căn cứ và duyệt đúng quyền. |
-| BR31 | PH-B | `SuCoService.PheDuyetBanThayThe / NhanBanThayThe` | Mất/hư nặng tiền hoặc bản tương đương; hư nhẹ chỉ tiền. |
-| BR32 | PH-B | `ThanhToanService.GhiNhanThucThu; SuCoService.NhanBanThayThe` | Tách phạt/bồi thường; không thu tiền sách rồi nhận thêm bản cho cùng khoản. |
-| BR33 | PH-B | `SuCoService.GhiNhanTimLai; MuonTraService.TraTungCuon` | Trước tất toán: nhận thật, hủy nghĩa vụ mất, đối soát chứng từ đã nhận. |
-| BR34 | PH-B | `SuCoService.GhiNhanTimLai` | Sau tất toán: không hoàn bồi thường, cuốn cũ thuộc người đọc. |
-| BR35 | PH-B | `SuCoService.TatToanMatSach; PhatTheoNgay.TinhPhat` | Báo mất không dừng phạt; khác ngày tính đến tất toán, trừ phần đã thu. |
-| BR36 | PH-B | `SachService.ThanhLyCuon; SuCoService.NhanBanThayThe` | Hư nặng thanh lý; hư nhẹ sửa; bản mới mã mới. |
+| BR29 | PH-B | `MuonTraService.TraTungCuon; ChiTietMuon.TinhNgayTre; PhatTheoNgay.TinhPhat` | 5.000 đồng/cuốn/ngày mở cửa, không trần; ngày chốt Q01/Q02. |
+| BR30 | PH-A+B | `SuCoService.ChotBoiThuong / DuyetDinhGia; IChinhSachDinhGia` | 0/50/100%, giá có căn cứ và duyệt đúng quyền. |
+| BR31 | PH-B | `SuCoService.DuyetBanThayThe / NhanBanThayThe` | Mất/hư nặng tiền hoặc bản tương đương; hư nhẹ chỉ tiền. |
+| BR32 | PH-B | `ThanhToanService.XacNhanThu; SuCoService.NhanBanThayThe; KhoanThu.TatToanBangSach` | Tách phạt/bồi thường; không thu tiền sách rồi nhận thêm bản cho cùng khoản. |
+| BR33 | PH-B | `MuonTraService.TraTungCuon; BienBanSuCo.GhiTimLai; KhoanThu.HuyDoTimLai` | Trước tất toán: nhận thật, hủy nghĩa vụ mất, đối soát chứng từ đã nhận. |
+| BR34 | PH-B | `SuCoService.TatToanMat` (ghi `CuonSach.QuyenSoHuu = NguoiDoc` khi tất toán) | Sau tất toán: không hoàn bồi thường, cuốn cũ thuộc người đọc. |
+| BR35 | PH-B | `SuCoService.ChotPhatMat / TatToanMat; PhatTheoNgay.TinhPhat` | Báo mất không dừng phạt; khác ngày tính đến tất toán, trừ phần đã thu. |
+| BR36 | PH-B | `SuCoService.DuyetThanhLy / ThanhLy / NhanBanThayThe` | Hư nặng thanh lý; hư nhẹ sửa; bản mới mã mới. |
 
 Kiểm tra quyền, dữ liệu, chống yêu cầu lặp và lưu nhất quán áp dụng cho mọi service theo G01–G06 và NFR01–NFR09. Bất biến một đối tượng đặt trong phương thức của thực thể; các quy tắc liên nhiều đối tượng thực thi trong service/QuyTacMuon. Không chỉ kiểm tra ở giao diện.

@@ -10,8 +10,12 @@ internal sealed class DuLieuNhap(Dictionary<string, Control> controls, string id
     public string this[string key] => TuyChon(key) ?? throw new ArgumentException("Vui lòng nhập " + key.ToLower() + ".");
     public string? TuyChon(string key)
     {
-        string value = controls[key] is CheckBox check ? check.Checked.ToString() : controls[key].Text.Trim();
-        return value.Length == 0 ? null : value;
+        string? value = controls[key] switch {
+            CheckBox check => check.Checked.ToString(),
+            ComboBox combo => combo.SelectedItem?.ToString(),
+            var control => control.Text.Trim()
+        };
+        return string.IsNullOrEmpty(value) ? null : value;
     }
     public bool Co(string key) => ((CheckBox)controls[key]).Checked;
     public DateOnly Ngay(string key) => DateOnly.FromDateTime(((DateTimePicker)controls[key]).Value);
@@ -52,6 +56,8 @@ internal sealed class DuLieuNhap(Dictionary<string, Control> controls, string id
         if (choices.Length > 0)
         {
             var combo = new ComboBox { DropDownStyle = ComboBoxStyle.DropDownList };
+            combo.FormattingEnabled = true;
+            combo.Format += (_,e) => e.Value = AppTheme.Caption(e.ListItem?.ToString() ?? "");
             combo.Items.AddRange(choices);
             combo.SelectedIndex = 0;
             return combo;

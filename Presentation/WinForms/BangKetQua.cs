@@ -1,7 +1,6 @@
 using System.Data;
 using System.Text.Json;
 using System.Text.Json.Serialization;
-using System.Text.RegularExpressions;
 
 namespace LibraryManagementSystem.WinForms;
 
@@ -23,7 +22,7 @@ internal static class BangKetQua
         ["NoiDung"]="Nội dung", ["NguoiNhan"]="Người nhận", ["The"]="Thẻ", ["Cuon"]="Cuốn sách",
         ["TongThucThu"]="Tổng thực thu", ["TongPhaiThu"]="Tổng phải thu", ["KetQua"]="Kết quả"
     };
-    public static string Ten(string key) => TieuDe.GetValueOrDefault(key) ?? Regex.Replace(key, "(?<=[a-z])(?=[A-Z])", " ");
+    public static string Ten(string key) => TieuDe.GetValueOrDefault(key) ?? AppTheme.Caption(key);
 
     public static void Hien(TabControl tabs, object? value, Action<DataGridView> onDouble)
     {
@@ -46,11 +45,13 @@ internal static class BangKetQua
                 {
                     if (prop.Name.StartsWith('$')) continue;
                     if (prop.Value.ValueKind == JsonValueKind.Object ||
-                        (prop.Value.ValueKind == JsonValueKind.Array && prop.Value.EnumerateArray().Any(x => x.ValueKind == JsonValueKind.Object)))
+                        (prop.Value.ValueKind == JsonValueKind.Array && (prop.Value.EnumerateArray().Any(x => x.ValueKind == JsonValueKind.Object) || prop.Name is "TacGia" or "TheLoai" or "NhaXuatBan" or "KeSach" or "ViTriKe" && prop.Value.GetArrayLength() == 0)))
                         nested.Add(prop);
                     else if (prop.Value.ValueKind == JsonValueKind.Array)
                         flat[prop.Name] = string.Join(", ", prop.Value.EnumerateArray().Select(x => x.ToString()));
-                    else flat[prop.Name] = prop.Value.ToString();
+                    else flat[prop.Name] = prop.Value.ValueKind switch {
+                        JsonValueKind.True => "Có", JsonValueKind.False => "Không", _ => prop.Value.ToString()
+                    };
                 }
                 foreach (var prop in nested)
                     Row(prop.Name, prop.Value, flat.Where(x => x.Key.StartsWith("Ma") && x.Value.Length > 0)
@@ -67,22 +68,37 @@ internal static class BangKetQua
         Row("KetQua", root);
         foreach (var (name, table) in tables)
         {
-            if (table.Columns.Count == 0 && tables.Count > 1) continue;
-            var page = new TabPage($"{Ten(name)} ({table.Rows.Count})");
+            if (name == "KetQua" && table.Columns.Count == 0 && tables.Count > 1) continue;
+            var page = new TabPage($"{Ten(name)} ({table.Rows.Count})") { Name = name, BackColor = Color.White, Padding = new Padding(6) };
             tabs.TabPages.Add(page);
             if (table.Rows.Count == 0)
             {
                 page.Controls.Add(new Label { Dock = DockStyle.Fill, TextAlign = ContentAlignment.MiddleCenter, Text = "Chưa có dữ liệu." });
                 continue;
             }
-            var grid = new DataGridView { Dock = DockStyle.Fill, DataSource = table, ReadOnly = true,
+            var grid = new DataGridView { Dock = DockStyle.Fill, DataSource = table, Tag = table, ReadOnly = true,
                 RowHeadersVisible = false, AllowUserToAddRows = false, AllowUserToDeleteRows = false,
                 MultiSelect = false, SelectionMode = DataGridViewSelectionMode.FullRowSelect, BorderStyle = BorderStyle.None,
                 BackgroundColor = Color.White, AutoSizeColumnsMode = DataGridViewAutoSizeColumnsMode.DisplayedCells };
+            AppTheme.Grid(grid);
+            if (table.Columns.Count <= 5)
+            {
+                grid.DataBindingComplete += (_,_) => {
+                    if (grid.Columns.Count == 0) return;
+                    foreach (DataGridViewColumn column in grid.Columns)
+                        column.MinimumWidth = Math.Max(95,TextRenderer.MeasureText(Ten(column.Name),grid.Font).Width + 46);
+                    grid.AutoSizeColumnsMode = DataGridViewAutoSizeColumnsMode.Fill;
+                };
+            }
+            grid.HandleCreated += (_,_) => {
+                grid.ColumnHeadersHeight = Math.Max(grid.LogicalToDeviceUnits(44),grid.Font.Height+12);
+                grid.RowTemplate.Height = Math.Max(grid.LogicalToDeviceUnits(40),grid.Font.Height+10);
+            };
             page.Controls.Add(grid);
+            grid.DataBindingComplete += (_,_) => {
+                foreach (DataGridViewColumn col in grid.Columns) col.HeaderText = Ten(col.Name);
+            };
             foreach (DataGridViewColumn col in grid.Columns) col.HeaderText = Ten(col.Name);
-            grid.AlternatingRowsDefaultCellStyle.BackColor = Color.FromArgb(243,248,247);
-            grid.DefaultCellStyle.SelectionBackColor = Color.Teal;
             grid.CellDoubleClick += (_, e) => { if (e.RowIndex >= 0) onDouble(grid); };
         }
     }

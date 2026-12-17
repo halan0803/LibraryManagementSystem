@@ -12,8 +12,10 @@ internal sealed class Dashboard : UserControl
 {
     private readonly TableLayoutPanel cards = new() { Dock = DockStyle.Top, AutoSize = true };
     private readonly TableLayoutPanel panels = new() { Dock = DockStyle.Top, AutoSize = true };
-    private readonly List<Button> buttons = new();
+    private readonly List<Control> buttons = new();
     private readonly List<Panel> sections = new();
+    private readonly Label greeting = new() { AutoSize = true, Font = AppTheme.Heading, ForeColor = AppTheme.Ink, Margin = new Padding(6,4,6,0) };
+    private readonly Label sub = new() { AutoSize = true, Font = AppTheme.Body, ForeColor = AppTheme.Muted, Margin = new Padding(6,2,6,10) };
     private readonly Action<ChiSo> open;
     private (int Cards,int Panels,int Dpi) lastLayout;
 
@@ -22,6 +24,7 @@ internal sealed class Dashboard : UserControl
         this.open = open;
         AutoScroll = true;
         DoubleBuffered = true;
+        Padding = new Padding(10,6,10,10);
         BackColor = AppTheme.Canvas;
         var copies = app.Sach.DanhSachCuon(session);
         var titles = app.Sach.DanhSachDauSach(session);
@@ -33,36 +36,36 @@ internal sealed class Dashboard : UserControl
         var debt = personal != null ? personal.KhoanThu.Sum(x => x.SoTienConNo()) : report!.TongPhaiThu;
         string money = debt.ToString("N0",CultureInfo.GetCultureInfo("vi-VN")) + " đ";
 
-        Add(ChiSo.DauSach,"Đầu sách",titles.Count,AppTheme.Side,"\uE8F1");
-        Add(ChiSo.CuonSach,"Cuốn sách",copies.Count,AppTheme.Primary,"\uE736");
-        Add(ChiSo.SanSang,"Có thể cho mượn",copies.Count(x => x.CoTheMuon()),AppTheme.Mint,"\uE73E");
+        Add(ChiSo.DauSach,"Đầu sách",titles.Count,AppTheme.Accent,AppTheme.AccentSoft,"\uE8F1");
+        Add(ChiSo.CuonSach,"Cuốn sách",copies.Count,AppTheme.Info,AppTheme.InfoSoft,"\uE736");
+        Add(ChiSo.SanSang,"Có thể cho mượn",copies.Count(x => x.CoTheMuon()),AppTheme.Success,AppTheme.SuccessSoft,"\uE73E");
         Add(ChiSo.DangMuon,reader ? "Sách tôi đang mượn" : "Cuốn đang mượn",
-            reader ? loans.Length : copies.Count(x => x.TrangThaiLuuThong == TrangThaiCuonSach.DangMuon),AppTheme.Sand,"\uE8CB");
+            reader ? loans.Length : copies.Count(x => x.TrangThaiLuuThong == TrangThaiCuonSach.DangMuon),AppTheme.Info,AppTheme.InfoSoft,"\uE8CB");
         Add(ChiSo.QuaHan,reader ? "Sách tôi quá hạn" : "Lượt mượn quá hạn",
-            report?.QuaHan.Length ?? loans.Count(x => x.HanTra < today),AppTheme.Rose,"\uE7BA");
-        Add(ChiSo.DangCho,reader ? "Tôi đang chờ" : "Đăng ký đang chờ",waiting,AppTheme.Sand,"\uE823");
+            report?.QuaHan.Length ?? loans.Count(x => x.HanTra < today),AppTheme.Danger,AppTheme.DangerSoft,"\uE7BA");
+        Add(ChiSo.DangCho,reader ? "Tôi đang chờ" : "Đăng ký đang chờ",waiting,AppTheme.Warning,AppTheme.WarningSoft,"\uE823");
         if (personal != null)
         {
-            Add(ChiSo.CongNo,"Khoản tôi còn nợ",money,AppTheme.Side,"\uE8C7");
+            Add(ChiSo.CongNo,"Khoản tôi còn nợ",money,AppTheme.Warning,AppTheme.WarningSoft,"\uE8C7");
             var card = personal.The.OrderByDescending(x => x.TrangThai == TrangThaiThe.HienHanh)
                 .ThenByDescending(x => x.NgayCap).FirstOrDefault();
             string state = card == null ? "Chưa có thẻ" :
                 card.ConHieuLuc(today) ? "Còn hạn" :
                 card.TrangThai != TrangThaiThe.HienHanh ? AppTheme.Caption(card.TrangThai.ToString()) :
                 card.NgayHetHan < today ? "Hết hạn" : "Chưa hiệu lực";
-            Add(ChiSo.The,"Thẻ của tôi",state,AppTheme.Mint,"\uE77B");
+            Add(ChiSo.The,"Thẻ của tôi",state,AppTheme.Success,AppTheme.SuccessSoft,"\uE77B");
         }
         else
         {
-            Add(ChiSo.DocGia,"Độc giả",app.HoSo.DanhSach(session).Count,AppTheme.Side,"\uE716");
-            Add(ChiSo.The,"Thẻ còn hiệu lực",app.The.DanhSach(session).Count(x => x.ConHieuLuc(today)),AppTheme.Mint,"\uE77B");
+            Add(ChiSo.DocGia,"Độc giả",app.HoSo.DanhSach(session).Count,AppTheme.Accent,AppTheme.AccentSoft,"\uE716");
+            Add(ChiSo.The,"Thẻ còn hiệu lực",app.The.DanhSach(session).Count(x => x.ConHieuLuc(today)),AppTheme.Success,AppTheme.SuccessSoft,"\uE77B");
         }
 
         var chart = new VongLuuThong(copies) { Dock = DockStyle.Fill };
         var circulation = Section("Lưu thông toàn thư viện",chart);
         if (!reader)
         {
-            var amount = AppTheme.Button("Tổng phải thu · " + money,AppTheme.Side);
+            var amount = AppTheme.Button("Tổng phải thu · " + money);
             amount.Dock = DockStyle.Bottom;
             amount.Click += (_,_) => open(ChiSo.CongNo);
             circulation.Controls.Add(amount);
@@ -77,8 +80,13 @@ internal sealed class Dashboard : UserControl
             .Select(x => new { ThoiDiemTao = x.ThoiDiemTao.ToString("dd/MM HH:mm"),x.NoiDung,x.TrangThai }).ToList();
         Section("Hạn trả trong 7 ngày tới",ListOrEmpty(due,"Không có sách sắp đến hạn."));
         Section("Thông báo gần đây",ListOrEmpty(notices,"Chưa có thông báo."));
+        greeting.Text = reader ? "Tổng quan của tôi" : "Tổng quan thư viện";
+        sub.Text = $"Hôm nay {today:dd/MM/yyyy}  ·  bấm vào một thẻ để xem danh sách chi tiết";
+        var head = new FlowLayoutPanel { Dock = DockStyle.Top, AutoSize = true, FlowDirection = FlowDirection.TopDown, WrapContents = false };
+        head.Controls.AddRange([greeting, sub]);
         Controls.Add(panels);
         Controls.Add(cards);
+        Controls.Add(head);
         Resize += (_,_) => Arrange();
         Arrange();
     }
@@ -86,32 +94,11 @@ internal sealed class Dashboard : UserControl
     internal static ChiTietMuon[] MyLoans(NghiaVuDocGia data) =>
         data.LichSuMuon.Where(x => x.TrangThai == TrangThaiMuon.DangMuon).ToArray();
 
-    private void Add(ChiSo id,string text,object value,Color color,string icon)
+    private void Add(ChiSo id,string text,object value,Color color,Color soft,string icon)
     {
-        var button = new Button {
-            Dock = DockStyle.Fill, FlatStyle = FlatStyle.Flat, Cursor = Cursors.Hand,
-            AccessibleName = $"{text} · {value}", Tag = id, BackColor = color, ForeColor = AppTheme.Ink,
-            Margin = new Padding(6), UseVisualStyleBackColor = false
-        };
-        button.FlatAppearance.BorderSize = 0;
-        button.FlatAppearance.MouseOverBackColor = ControlPaint.Dark(color,.04f);
-        button.FlatAppearance.MouseDownBackColor = ControlPaint.Dark(color,.12f);
-        AppTheme.Round(button,12);
-        button.Paint += (_,e) => {
-            int inset = button.LogicalToDeviceUnits(10);
-            var area = Rectangle.Inflate(button.ClientRectangle,-inset,-inset);
-            const TextFormatFlags left = TextFormatFlags.Left | TextFormatFlags.NoPadding | TextFormatFlags.EndEllipsis;
-            void Draw(string label, Font font, TextFormatFlags flags) =>
-                TextRenderer.DrawText(e.Graphics,label,font,area,AppTheme.Ink,flags);
-            Draw(icon,AppTheme.Symbol,left | TextFormatFlags.Top);
-            Draw("\uE72A",AppTheme.Symbol,TextFormatFlags.Right | TextFormatFlags.Top);
-            string number = value.ToString()!;
-            var font = TextRenderer.MeasureText(number,AppTheme.Heading).Width <= area.Width ? AppTheme.Heading : AppTheme.Section;
-            Draw(number,font,left | TextFormatFlags.VerticalCenter);
-            Draw(text,AppTheme.Body,left | TextFormatFlags.Bottom);
-        };
-        button.Click += (_,_) => open(id);
-        buttons.Add(button);
+        var card = new TheChiSo(text,value.ToString()!,icon,color,soft) { Dock = DockStyle.Fill, Tag = id };
+        card.Click += (_,_) => open(id);
+        buttons.Add(card);
     }
 
     private static Control ListOrEmpty<T>(List<T> rows,string empty)
@@ -126,8 +113,7 @@ internal sealed class Dashboard : UserControl
 
     private Panel Section(string text,Control content)
     {
-        var panel = new Panel { Dock = DockStyle.Fill, BackColor = Color.White, Margin = new Padding(6), Padding = new Padding(14) };
-        AppTheme.Round(panel,12);
+        var panel = new KhungThe { Dock = DockStyle.Fill, Margin = new Padding(6), Padding = new Padding(16,14,16,14) };
         var label = AppTheme.Label(text,AppTheme.Section);
         label.Dock = DockStyle.Top;
         label.Padding = new Padding(0,0,0,10);
@@ -143,9 +129,9 @@ internal sealed class Dashboard : UserControl
         int wide = ClientSize.Width >= LogicalToDeviceUnits(710) ? 3 : 1;
         if (lastLayout == (n,wide,DeviceDpi)) return;
         lastLayout = (n,wide,DeviceDpi);
-        int height = Math.Max(LogicalToDeviceUnits(112),AppTheme.Heading.Height + AppTheme.Symbol.Height + AppTheme.Body.Height + LogicalToDeviceUnits(32));
+        int height = Math.Max(LogicalToDeviceUnits(132),AppTheme.Number.Height + AppTheme.Small.Height + LogicalToDeviceUnits(38 + 16*2 + 10));
         LayoutRows(cards,buttons,n,height);
-        LayoutRows(panels,sections,wide,LogicalToDeviceUnits(260));
+        LayoutRows(panels,sections,wide,LogicalToDeviceUnits(280));
     }
 
     private static void LayoutRows(TableLayoutPanel layout,IEnumerable<Control> items,int count,int height)
@@ -179,14 +165,14 @@ internal sealed class VongLuuThong : Control
         total = copies.Count;
         groups = copies.GroupBy(x => x.TrangThaiLuuThong).OrderBy(x => x.Key)
             .Select(g => (AppTheme.Caption(g.Key.ToString()),g.Count(),g.Key switch {
-                TrangThaiCuonSach.SanSang => Color.FromArgb(110,208,174),
-                TrangThaiCuonSach.DangMuon => Color.FromArgb(122,169,231),
-                TrangThaiCuonSach.ChoXetUuTien => Color.SandyBrown,
-                TrangThaiCuonSach.DangGiuCho => Color.Plum,
-                TrangThaiCuonSach.DangSua => Color.LightCoral,
-                TrangThaiCuonSach.Mat => Color.RosyBrown,
-                TrangThaiCuonSach.DaThanhLy => Color.Silver,
-                _ => Color.LightSlateGray })).ToArray();
+                TrangThaiCuonSach.SanSang => Color.FromArgb(16,185,129),
+                TrangThaiCuonSach.DangMuon => Color.FromArgb(59,130,246),
+                TrangThaiCuonSach.ChoXetUuTien => Color.FromArgb(245,158,11),
+                TrangThaiCuonSach.DangGiuCho => Color.FromArgb(139,92,246),
+                TrangThaiCuonSach.DangSua => Color.FromArgb(249,115,22),
+                TrangThaiCuonSach.Mat => Color.FromArgb(239,68,68),
+                TrangThaiCuonSach.DaThanhLy => Color.FromArgb(148,163,184),
+                _ => Color.FromArgb(203,213,225) })).ToArray();
         AccessibleName = string.Join(", ",groups.Select(g => $"{g.Label} {g.Count}"));
     }
 

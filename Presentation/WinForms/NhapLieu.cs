@@ -13,28 +13,29 @@ internal sealed class NhapLieu : Form
         Text = task.Ten;
         Font = AppTheme.Body;
         ForeColor = AppTheme.Ink;
-        BackColor = AppTheme.Canvas;
+        BackColor = AppTheme.Surface;
         AutoScaleMode = AutoScaleMode.Dpi;
         AutoScaleDimensions = new SizeF(96,96);
         StartPosition = FormStartPosition.CenterParent;
         MinimumSize = new Size(480, 300);
         ClientSize = new Size(570, Math.Clamp(task.Truong.Length * 62 + 120, 250, 560));
-        var footer = new FlowLayoutPanel { Dock = DockStyle.Bottom, AutoSize = true, Padding = new Padding(10),
-            FlowDirection = FlowDirection.RightToLeft };
-        var ok = AppTheme.Button(task.Ghi ? "Xác nhận" : "Xem kết quả", AppTheme.Primary);
+        var footer = new FlowLayoutPanel { Dock = DockStyle.Bottom, AutoSize = true, Padding = new Padding(14,10,14,10),
+            FlowDirection = FlowDirection.RightToLeft, BackColor = Color.FromArgb(248,250,252) };
+        AppTheme.Vien(footer, tren: true);
+        var ok = AppTheme.Button(task.Ghi ? "Xác nhận" : "Xem kết quả", KieuNut.Chinh);
         var cancel = AppTheme.Button("Hủy");
         cancel.DialogResult = DialogResult.Cancel;
         footer.Controls.Add(ok);
         footer.Controls.Add(cancel);
         var scroll = new Panel { Dock = DockStyle.Fill, AutoScroll = true };
-        var layout = new TableLayoutPanel { Dock = DockStyle.Top, AutoSize = true, ColumnCount = 1, Padding = new Padding(18) };
+        var layout = new TableLayoutPanel { Dock = DockStyle.Top, AutoSize = true, ColumnCount = 1, Padding = new Padding(24,16,24,16) };
         layout.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
         var controls = new Dictionary<string,Control>();
         foreach (var spec in task.Truong)
         {
             var name = spec.TrimStart('?');
             layout.Controls.Add(new Label { Text = spec.StartsWith('?') ? name + " (tùy chọn)" : name + " *",
-                AutoSize = true, Margin = new Padding(3,8,3,3) });
+                AutoSize = true, Font = AppTheme.Strong, Margin = new Padding(3,12,3,4) });
             // Ô đầu của tác vụ tạo mới là mã của chính đối tượng mới: phải gõ, không chọn từ danh sách.
             bool maMoi = spec == task.Truong[0] && (task.Ten.StartsWith("Lưu ") || task.Ten is "Thêm đầu sách" or "Nhập cuốn" or "Sửa đầu sách");
             var c = DuLieuNhap.TaoO(name, session, chon: !maMoi);
@@ -49,10 +50,11 @@ internal sealed class NhapLieu : Form
                 if (c is TextBox box) box.ReadOnly = true; else c.Enabled = false;
             }
             c.Dock = DockStyle.Top;
+            if (c is TextBox tb) tb.BorderStyle = BorderStyle.FixedSingle;
             controls.Add(name, c);
             layout.Controls.Add(c);
             if (DuLieuNhap.GoiY(name) is { } goiY)
-                layout.Controls.Add(new Label { Text = goiY, AutoSize = true, ForeColor = AppTheme.Muted,
+                layout.Controls.Add(new Label { Text = goiY, AutoSize = true, ForeColor = AppTheme.Muted, Font = AppTheme.Small,
                     MaximumSize = new Size(500, 0), Margin = new Padding(3, 2, 3, 4) });
         }
         if (controls.Count == 0) layout.Controls.Add(new Label { AutoSize = true, Text = task.Ten + "?" });

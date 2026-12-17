@@ -39,6 +39,7 @@ public sealed class TaiKhoanService
         this.tx = tx;
     }
     public const int SoLanSaiToiDa = 5;
+    public const string SaiThongTinDangNhap = "Tên đăng nhập hoặc mật khẩu không đúng.";
     private readonly System.Collections.Concurrent.ConcurrentDictionary<string, int> soLanSai = new(StringComparer.OrdinalIgnoreCase);
     // NghiepVuMuon gán sau khi tạo BoDieuPhoi, để các lệnh quản trị tài khoản đi qua cùng cơ chế giao dịch, nhật ký.
     internal BoDieuPhoi? DieuPhoi { get; set; }
@@ -50,24 +51,29 @@ public sealed class TaiKhoanService
         try
         {
             var a = tx.Kho<TaiKhoan>().LayTatCa().SingleOrDefault(x => string.Equals(x.TenDangNhap, ten.Trim(), StringComparison.OrdinalIgnoreCase));
-            YeuCau(a is null || a.TrangThai != TrangThaiTaiKhoan.BiKhoa, "TAI_KHOAN_KHOA",
-                "Tài khoản đang bị khóa do nhập sai mật khẩu nhiều lần. Liên hệ quản lý để mở khóa.");
-            if (a is not null && a.TrangThai == TrangThaiTaiKhoan.HoatDong && !a.XacThuc(matKhau))
+            // Mọi lần đăng nhập thất bại đều nhận cùng một câu, để người ngoài không dò được
+            // tên đăng nhập nào có thật, tài khoản nào đang bị khóa hay còn bao nhiêu lần thử.
+            if (a is null) TaiKhoan.BamGia(matKhau);
+            bool dungMatKhau = a is not null && a.KhopMatKhau(matKhau);
+            if (a is not null && dungMatKhau && a.TrangThai == TrangThaiTaiKhoan.BiKhoa)
+                // Chỉ người gõ đúng mật khẩu (chủ tài khoản) mới được biết tài khoản đang bị khóa.
+                throw new NghiepVuException("TAI_KHOAN_KHOA",
+                    "Tài khoản đang bị khóa do nhập sai mật khẩu nhiều lần. Liên hệ quản lý thư viện để mở khóa.");
+            if (a is not null && dungMatKhau && a.TrangThai != TrangThaiTaiKhoan.HoatDong)
+                throw new NghiepVuException("DANG_NHAP", "Tài khoản không còn hoạt động. Liên hệ quản lý thư viện.");
+            if (a is not null && a.TrangThai == TrangThaiTaiKhoan.HoatDong && !dungMatKhau)
             {
                 int sai = soLanSai.AddOrUpdate(a.MaTaiKhoan, 1, (_, n) => n + 1);
                 if (sai >= SoLanSaiToiDa)
                 {
+                    // Vẫn khóa sau 5 lần sai, nhưng không báo ra ngoài.
                     a.Khoa();
                     tx.Kho<TaiKhoan>().CapNhat(a);
                     tx.Commit();
                     soLanSai.TryRemove(a.MaTaiKhoan, out _);
-                    throw new NghiepVuException("TAI_KHOAN_KHOA",
-                        $"Nhập sai mật khẩu {SoLanSaiToiDa} lần. Tài khoản đã bị khóa, liên hệ quản lý để mở khóa.");
                 }
-                throw new NghiepVuException("DANG_NHAP",
-                    $"Tên đăng nhập hoặc mật khẩu không đúng. Còn {SoLanSaiToiDa - sai} lần thử trước khi bị khóa.");
             }
-            YeuCau(a != null && a.XacThuc(matKhau), "DANG_NHAP", "Tên đăng nhập hoặc mật khẩu không đúng, hoặc tài khoản không hoạt động.");
+            YeuCau(a != null && a.XacThuc(matKhau), "DANG_NHAP", SaiThongTinDangNhap);
             soLanSai.TryRemove(a!.MaTaiKhoan, out _);
             var p = new PhienLamViec(a.MaTaiKhoan, a.MaDocGia, a.VaiTro);
             phien[p.Token] = p;

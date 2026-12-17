@@ -27,7 +27,7 @@ internal static class BangKetQua
     };
     // Ngày hiện hành lấy từ IDongHo (form chính gán), dùng để tô màu các dòng quá hạn.
     public static Func<DateOnly>? HomNay { get; set; }
-    public static readonly Color MauQuaHan = Color.FromArgb(254, 226, 226);
+    public static readonly Color MauQuaHan = AppTheme.DangerSoft;
 
     // Dòng còn đang mượn mà hạn trả đã qua thì tô đỏ nhạt (giống danh sách mượn của Libib).
     public static void ToQuaHan(DataGridView grid)
@@ -118,7 +118,7 @@ internal static class BangKetQua
             tabs.TabPages.Add(page);
             if (table.Rows.Count == 0)
             {
-                page.Controls.Add(new Label { Dock = DockStyle.Fill, TextAlign = ContentAlignment.MiddleCenter, Text = "Chưa có dữ liệu." });
+                page.Controls.Add(new Label { Dock = DockStyle.Fill, TextAlign = ContentAlignment.MiddleCenter, Text = "Chưa có dữ liệu.", ForeColor = AppTheme.Muted });
                 continue;
             }
             var grid = new DataGridView { Dock = DockStyle.Fill, DataSource = table, Tag = table, ReadOnly = true,

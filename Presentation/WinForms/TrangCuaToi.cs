@@ -16,15 +16,15 @@ internal sealed class TrangCuaToi : UserControl
     private readonly IDongHo clock;
     private readonly Action<string> bao;
 
-    private readonly Label chao = new() { AutoSize = true, Font = AppTheme.Section, Padding = new Padding(4) };
-    private readonly Label tomTat = new() { AutoSize = true, Font = AppTheme.Body, Padding = new Padding(4, 2, 4, 8) };
-    private readonly TabControl tabs = new() { Dock = DockStyle.Fill };
+    private readonly Label chao = new() { AutoSize = true, Font = AppTheme.Heading, Padding = new Padding(4,0,4,0) };
+    private readonly Label tomTat = new() { AutoSize = true, Font = AppTheme.Body, ForeColor = AppTheme.Muted, Padding = new Padding(4, 2, 4, 10) };
+    private readonly KhuTab tabs = new() { Dock = DockStyle.Fill };
     private readonly DataGridView bangMuon = Bang(), bangCho = Bang(), bangNo = Bang(), bangThongBao = Bang();
-    private readonly Button giaHan = AppTheme.Button("Gia hạn sách đã chọn", AppTheme.Primary);
+    private readonly Button giaHan = AppTheme.Button("Gia hạn sách đã chọn", KieuNut.Chinh);
     private readonly ComboBox soNgay = new() { DropDownStyle = ComboBoxStyle.DropDownList, Width = 110 };
     private readonly Label lyDoMuon = AppTheme.Label("");
-    private readonly Button huyCho = AppTheme.Button("Hủy đăng ký đã chọn", AppTheme.Rose);
-    private readonly Button choTiep = AppTheme.Button("Chọn: tiếp tục chờ bản thay thế?", AppTheme.Sand);
+    private readonly Button huyCho = AppTheme.Button("Hủy đăng ký đã chọn", KieuNut.Nguy);
+    private readonly Button choTiep = AppTheme.Button("Chọn: tiếp tục chờ bản thay thế?");
     private readonly Label lyDoCho = AppTheme.Label("");
     private ChiTietMuon[] dangMuon = [];
     private DangKyCho[] dangCho = [];
@@ -36,10 +36,10 @@ internal sealed class TrangCuaToi : UserControl
         this.clock = clock;
         this.bao = bao;
         BackColor = AppTheme.Canvas;
-        Padding = new Padding(16);
+        Padding = new Padding(U(20), U(16), U(20), U(16));
 
-        var top = new FlowLayoutPanel { Dock = DockStyle.Top, AutoSize = true, FlowDirection = FlowDirection.TopDown, BackColor = Color.White, Padding = new Padding(12) };
-        var tim = AppTheme.Button("Tìm sách để mượn hoặc đăng ký chờ (F3)", AppTheme.Mint);
+        var top = new FlowLayoutPanel { Dock = DockStyle.Top, AutoSize = true, FlowDirection = FlowDirection.TopDown, BackColor = AppTheme.Surface, Padding = new Padding(U(18), U(14), U(18), U(14)) };
+        var tim = AppTheme.Button("Tìm sách để mượn hoặc đăng ký chờ (F3)", KieuNut.Chinh);
         tim.Click += (_, _) => timSach();
         top.Controls.AddRange([chao, tomTat, tim]);
         AppTheme.Round(top, 12);
@@ -48,21 +48,22 @@ internal sealed class TrangCuaToi : UserControl
         soNgay.FormattingEnabled = true;
         soNgay.Format += (_, e) => e.Value = $"Thêm {e.ListItem} ngày";
         soNgay.SelectedIndex = 2;
+        soNgay.Width = U(140);
         giaHan.Click += (_, _) => GiaHan();
         huyCho.Click += (_, _) => HuyCho();
         choTiep.Click += (_, _) => ChonTiepTuc();
         lyDoMuon.ForeColor = lyDoCho.ForeColor = AppTheme.Muted;
-        lyDoMuon.Margin = lyDoCho.Margin = new Padding(8, 10, 3, 3);
-        BangKetQua.ToQuaHan(bangMuon);
+                        BangKetQua.ToQuaHan(bangMuon);
         bangMuon.SelectionChanged += (_, _) => CapNhatNut();
         bangCho.SelectionChanged += (_, _) => CapNhatNut();
 
-        tabs.TabPages.Add(Tab("Sách đang mượn", bangMuon, giaHan, soNgay, lyDoMuon));
-        tabs.TabPages.Add(Tab("Đang chờ", bangCho, huyCho, choTiep, lyDoCho));
-        tabs.TabPages.Add(Tab("Khoản phải trả", bangNo, AppTheme.Label("Thanh toán tại quầy thủ thư.")));
-        tabs.TabPages.Add(Tab("Thông báo", bangThongBao));
+        tabs.Padding = new Padding(U(14), U(4), U(14), U(14));
+        tabs.Them("Sách đang mượn", Tab(bangMuon, giaHan, soNgay, lyDoMuon));
+        tabs.Them("Đang chờ", Tab(bangCho, huyCho, choTiep, lyDoCho));
+        tabs.Them("Khoản phải trả", Tab(bangNo, AppTheme.Label("Thanh toán tại quầy thủ thư.")));
+        tabs.Them("Thông báo", Tab(bangThongBao));
 
-        var gap = new Panel { Dock = DockStyle.Top, Height = 12 };
+        var gap = new Panel { Dock = DockStyle.Top, Height = U(12) };
         Controls.Add(tabs);
         Controls.Add(gap);
         Controls.Add(top);
@@ -86,14 +87,18 @@ internal sealed class TrangCuaToi : UserControl
         return g;
     }
 
-    private static TabPage Tab(string ten, DataGridView bang, params Control[] nut)
+    private int U(int value) => LogicalToDeviceUnits(value);
+
+    // Một trang: bảng ở trên, hàng nút thao tác (căn giữa theo chiều dọc) ở dưới.
+    private Control Tab(DataGridView bang, params Control[] nut)
     {
-        var tab = new TabPage(ten) { BackColor = Color.White, Padding = new Padding(8) };
+        var tab = new Panel { BackColor = AppTheme.Surface, Padding = new Padding(0, U(10), 0, 0) };
         if (nut.Length > 0)
         {
-            var bar = new FlowLayoutPanel { Dock = DockStyle.Bottom, AutoSize = true, Padding = new Padding(0, 6, 0, 0) };
-            bar.Controls.AddRange(nut);
+            var bar = AppTheme.Hang(U(10), nut);
+            bar.Dock = DockStyle.Bottom;
             tab.Controls.Add(bar);
+            tab.Controls.Add(new Panel { Dock = DockStyle.Bottom, Height = U(10) });
         }
         tab.Controls.Add(bang);
         bang.BringToFront();
@@ -121,7 +126,7 @@ internal sealed class TrangCuaToi : UserControl
             var tinhTrangThe = the == null ? "chưa có thẻ" : the.ConHieuLuc(homNay) ? $"thẻ {the.MaThe} còn hạn đến {the.NgayHetHan:dd/MM/yyyy}" : $"thẻ {the.MaThe} không còn hiệu lực";
             tomTat.Text = $"Đang mượn {dangMuon.Length} cuốn" + (quaHan > 0 ? $" ({quaHan} quá hạn, cần mang trả)" : "") +
                 $"   ·   Đang chờ {dangCho.Length}   ·   Còn nợ {no.Sum(x => x.SoTienConNo()):N0}đ   ·   {tinhTrangThe}";
-            tomTat.ForeColor = quaHan > 0 || no.Length > 0 ? Color.FromArgb(153, 27, 27) : AppTheme.Ink;
+            tomTat.ForeColor = quaHan > 0 || no.Length > 0 ? AppTheme.DangerInk : AppTheme.Muted;
 
             bangMuon.DataSource = dangMuon.Select(x => new
             {
@@ -141,9 +146,9 @@ internal sealed class TrangCuaToi : UserControl
             }).ToList();
             bangThongBao.DataSource = app.ThongBao.DanhSach(session).OrderByDescending(x => x.ThoiDiemTao)
                 .Select(x => new { ThoiDiem = x.ThoiDiemTao.ToLocalTime().ToString("dd/MM/yyyy HH:mm"), x.NoiDung }).ToList();
-            tabs.TabPages[0].Text = $"Sách đang mượn ({dangMuon.Length})";
-            tabs.TabPages[1].Text = $"Đang chờ ({dangCho.Length})";
-            tabs.TabPages[2].Text = $"Khoản phải trả ({no.Length})";
+            tabs.DatTen(0, $"Sách đang mượn ({dangMuon.Length})");
+            tabs.DatTen(1, $"Đang chờ ({dangCho.Length})");
+            tabs.DatTen(2, $"Khoản phải trả ({no.Length})");
             CapNhatNut();
         }
         catch (Exception ex) when (ex is NghiepVuException or IOException)

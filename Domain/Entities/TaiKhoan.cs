@@ -43,6 +43,10 @@ public class TaiKhoan
         TrangThai = TrangThaiTaiKhoan.HoatDong;
         MatKhauBam = Bam(matKhau);
     }
+    // Băm một lần với chi phí như mật khẩu thật khi tên đăng nhập không tồn tại,
+    // để thời gian phản hồi không cho biết tài khoản có tồn tại hay không.
+    public static void BamGia(string? matKhau) =>
+        Rfc2898DeriveBytes.Pbkdf2(matKhau ?? "", new byte[16], 210000, HashAlgorithmName.SHA256, 32);
     private static string Bam(string matKhau)
     {
         byte[] salt = RandomNumberGenerator.GetBytes(16);
@@ -58,9 +62,12 @@ public class TaiKhoan
         YeuCau(matKhauMoi != matKhauCu, "MAT_KHAU", "Mật khẩu mới phải khác mật khẩu hiện tại.");
         MatKhauBam = Bam(matKhauMoi);
     }
-    public bool XacThuc(string matKhau)
+    public bool XacThuc(string matKhau) => TrangThai == TrangThaiTaiKhoan.HoatDong && KhopMatKhau(matKhau);
+
+    // So khớp mật khẩu, không xét trạng thái: dùng để chỉ cho người đã gõ đúng mật khẩu biết tài khoản đang bị khóa.
+    public bool KhopMatKhau(string matKhau)
     {
-        if (TrangThai != TrangThaiTaiKhoan.HoatDong || matKhau is null)
+        if (matKhau is null)
             return false;
         try
         {

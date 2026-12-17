@@ -176,10 +176,11 @@ internal sealed partial class ThuVien : Form
         if (active is not { } task) return;
         Button AddButton(string name, Action click, string? caption = null)
         {
-            var button = AppTheme.Button(caption ?? name, name.StartsWith("Sửa") ? AppTheme.Sand :
-                name.StartsWith("Thêm") || name.StartsWith("Cấp") || name.StartsWith("Nhập") || name.StartsWith("Lưu") ? AppTheme.Mint :
+            // Tạo mới là hành động chính; thao tác khó hoàn tác tô đỏ nhạt; còn lại là nút thường.
+            var kieu = name.StartsWith("Thêm") || name.StartsWith("Cấp") || name.StartsWith("Nhập") || name.StartsWith("Lưu") ? KieuNut.Chinh :
                 name.StartsWith("Ngừng") || name.StartsWith("Hủy") || name.StartsWith("Đóng") || name.StartsWith("Vô hiệu")
-                    || name.StartsWith("Dừng") || name is "Báo mất" or "Thanh lý" ? AppTheme.Rose : AppTheme.Primary);
+                    || name.StartsWith("Dừng") || name is "Báo mất" or "Thanh lý" ? KieuNut.Nguy : KieuNut.Phu;
+            var button = AppTheme.Button(caption ?? name, kieu);
             button.Click += (_,_) => click();
             bar.Controls.Add(button);
             return button;
@@ -341,12 +342,8 @@ internal sealed partial class ThuVien : Form
         foreach (var (nut, ten) in rowButtons)
         {
             var vi = LyDoKhongDung(ten, row);
+            // NutBo tự vẽ trạng thái mờ khi bị tắt.
             nut.Enabled = vi == null;
-            // Nút vẽ theo màu riêng nên phải tự làm mờ khi tắt, nếu không trông vẫn như bấm được.
-            nut.Tag ??= (nut.BackColor, nut.ForeColor);
-            var (nen, chu) = ((Color, Color))nut.Tag;
-            nut.BackColor = nut.Enabled ? nen : Color.FromArgb(235, 235, 235);
-            nut.ForeColor = nut.Enabled ? chu : Color.FromArgb(150, 150, 150);
             if (vi != null && !lyDo.Contains(vi)) lyDo.Add(vi);
         }
         hint.ForeColor = AppTheme.Muted;

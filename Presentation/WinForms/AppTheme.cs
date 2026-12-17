@@ -2,30 +2,116 @@ using System.Drawing.Drawing2D;
 
 namespace LibraryManagementSystem.WinForms;
 
+// Kiểu nút theo mức độ quan trọng: mỗi vùng chỉ nên có một nút Chính.
+internal enum KieuNut
+{
+    Chinh,      // hành động chính: nền màu nhấn, chữ trắng
+    Phu,        // hành động thường: nền trắng, có viền
+    ThanhCong,  // xác nhận việc thu/nhận: nền xanh lá
+    CanhBao,    // cần chú ý: nền vàng nhạt
+    Nguy,       // khó hoàn tác (hủy, khóa, thanh lý...): nền đỏ nhạt
+    Nen         // nút chìm (biểu tượng, đổi mật khẩu...): không nền, không viền
+}
+
 internal static class AppTheme
 {
-    public static readonly Color Canvas = Color.FromArgb(248,250,252), Side = Color.FromArgb(232,234,246),
-        Selected = Color.FromArgb(213,218,245), Ink = Color.FromArgb(51,65,85), Muted = Color.FromArgb(100,116,139),
-        Primary = Color.FromArgb(191,219,254), Mint = Color.FromArgb(209,250,229), Sand = Color.FromArgb(254,243,199),
-        Rose = Color.FromArgb(254,202,202), Line = Color.FromArgb(226,232,240);
-    public static readonly Font Body = new("Segoe UI", 10), Heading = new("Segoe UI", 19, FontStyle.Bold),
-        Section = new("Segoe UI Semibold", 12), Symbol = new("Segoe MDL2 Assets", 14);
+    // ---- Nền, chữ, viền ----
+    public static readonly Color Canvas = Color.FromArgb(241,245,249), Surface = Color.White,
+        Line = Color.FromArgb(226,232,240), LineStrong = Color.FromArgb(203,213,225),
+        Ink = Color.FromArgb(30,41,59), Muted = Color.FromArgb(100,116,139), Faint = Color.FromArgb(148,163,184);
+
+    // ---- Thanh menu bên trái (nền tối) ----
+    public static readonly Color Nav = Color.FromArgb(15,23,42), NavHover = Color.FromArgb(30,41,59),
+        NavText = Color.FromArgb(203,213,225), NavMuted = Color.FromArgb(100,116,139);
+
+    // ---- Màu nhấn và màu trạng thái (đậm để vẽ chữ/biểu tượng, nhạt để tô nền) ----
+    public static readonly Color Accent = Color.FromArgb(79,70,229), AccentDark = Color.FromArgb(67,56,202),
+        AccentSoft = Color.FromArgb(238,242,255),
+        Info = Color.FromArgb(37,99,235), InfoSoft = Color.FromArgb(219,234,254), InfoInk = Color.FromArgb(30,64,175),
+        Success = Color.FromArgb(4,120,87), SuccessSoft = Color.FromArgb(209,250,229), SuccessInk = Color.FromArgb(6,95,70),
+        Warning = Color.FromArgb(217,119,6), WarningSoft = Color.FromArgb(254,243,199), WarningInk = Color.FromArgb(146,64,14),
+        Danger = Color.FromArgb(220,38,38), DangerSoft = Color.FromArgb(254,226,226), DangerInk = Color.FromArgb(153,27,27);
+
+    // ---- Chữ ----
+    public static readonly Font Body = new("Segoe UI", 10), Small = new("Segoe UI", 9),
+        Strong = new("Segoe UI Semibold", 10), Heading = new("Segoe UI Semibold", 17),
+        Number = new("Segoe UI Semibold", 20), Section = new("Segoe UI Semibold", 12),
+        NavGroup = new("Segoe UI Semibold", 8.5f), Symbol = new("Segoe MDL2 Assets", 14),
+        SymbolSmall = new("Segoe MDL2 Assets", 11);
 
     public static Label Label(string text, Font? font = null) => new() { Text = text, AutoSize = true, Font = font ?? Body,
         ForeColor = Ink, BackColor = Color.Transparent, Margin = new Padding(4,4,4,6) };
 
+    // Căn nhãn/ô nhập cho thẳng hàng với nút cao 38px khi đặt chung một thanh ngang.
+    public static Label NhanDong(string text) { var l = Label(text); l.Margin = new Padding(4,11,4,4); return l; }
+    public static T CanDong<T>(T c) where T : Control
+    {
+        c.Margin = new Padding(4,8,8,4);
+        if (c is TextBox t) t.BorderStyle = BorderStyle.FixedSingle;
+        return c;
+    }
+
+    // Một hàng ngang các control, tất cả căn giữa theo chiều dọc (FlowLayoutPanel chỉ căn theo mép trên nên dễ lệch).
+    // khoangCach là khoảng trống giữa các control, tính sẵn theo DPI (device pixel).
+    public static TableLayoutPanel Hang(int khoangCach, params Control[] items)
+    {
+        var row = new TableLayoutPanel { AutoSize = true, AutoSizeMode = AutoSizeMode.GrowAndShrink, RowCount = 1,
+            ColumnCount = items.Length, Margin = Padding.Empty, Padding = Padding.Empty };
+        row.RowStyles.Add(new RowStyle(SizeType.AutoSize));
+        for (int i = 0; i < items.Length; i++)
+        {
+            row.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
+            items[i].Anchor = AnchorStyles.Left;
+            items[i].Margin = new Padding(0, khoangCach / 3, i == items.Length - 1 ? 0 : khoangCach, khoangCach / 3);
+            row.Controls.Add(items[i], i, 0);
+        }
+        return row;
+    }
+
+    // Chữ gợi ý hiện giữa bảng khi bảng chưa có dòng nào.
+    public static void ChuKhiTrong(DataGridView grid, Func<string> text)
+    {
+        grid.Paint += (_, e) =>
+        {
+            if (grid.Rows.Count > 0) return;
+            int top = grid.ColumnHeadersVisible && grid.Columns.Count > 0 ? grid.ColumnHeadersHeight : 0;
+            var r = new Rectangle(0, top, grid.ClientSize.Width, Math.Max(0, grid.ClientSize.Height - top));
+            TextRenderer.DrawText(e.Graphics, text(), Body, r, Faint,
+                TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter | TextFormatFlags.WordBreak);
+        };
+        grid.Resize += (_, _) => grid.Invalidate();
+    }
+
+    // Nhãn phụ (giải thích, gợi ý): chữ xám, nhỏ hơn.
+    public static Label Hint(string text) { var l = Label(text, Small); l.ForeColor = Muted; return l; }
+
+    // Màu nền thật phía sau một control (bỏ qua các lớp nền trong suốt).
+    public static Color NenCha(Control c)
+    {
+        for (var p = c.Parent; p != null; p = p.Parent)
+            if (p.BackColor.A == 255) return p.BackColor;
+        return Canvas;
+    }
+
+    public static GraphicsPath Bo(Rectangle r, int radius)
+    {
+        int d = Math.Max(1, Math.Min(radius * 2, Math.Min(r.Width, r.Height)));
+        var path = new GraphicsPath();
+        path.AddArc(r.X, r.Y, d, d, 180, 90);
+        path.AddArc(r.Right - d, r.Y, d, d, 270, 90);
+        path.AddArc(r.Right - d, r.Bottom - d, d, d, 0, 90);
+        path.AddArc(r.X, r.Bottom - d, d, d, 90, 90);
+        path.CloseFigure();
+        return path;
+    }
+
+    // Cắt góc bo cho control không tự vẽ được (giữ cho tương thích; khung mới dùng KhungThe).
     public static void Round(Control c, int radius)
     {
         void Shape()
         {
-            int d = Math.Min(radius * 2 * c.DeviceDpi / 96, Math.Min(c.Width,c.Height));
-            if (d <= 0) return;
-            using var path = new GraphicsPath();
-            path.AddArc(0,0,d,d,180,90);
-            path.AddArc(c.Width-d,0,d,d,270,90);
-            path.AddArc(c.Width-d,c.Height-d,d,d,0,90);
-            path.AddArc(0,c.Height-d,d,d,90,90);
-            path.CloseFigure();
+            if (c.Width <= 0 || c.Height <= 0) return;
+            using var path = Bo(new Rectangle(0,0,c.Width,c.Height), radius * c.DeviceDpi / 96);
             var old = c.Region;
             c.Region = new Region(path);
             old?.Dispose();
@@ -34,39 +120,61 @@ internal static class AppTheme
         Shape();
     }
 
-    public static Button Button(string title, Color? color = null)
+    // Kẻ một đường mảnh ở cạnh trên/dưới của vùng (header, footer, thanh trạng thái).
+    public static void Vien(Control c, bool tren = false, bool duoi = false)
     {
-        var b = new Button { Text = title, AccessibleName = title, AutoSize = true, AutoSizeMode = AutoSizeMode.GrowAndShrink,
-            MinimumSize = new Size(40,38), Padding = new Padding(8,2,8,2), FlatStyle = FlatStyle.Flat,
-            BackColor = color ?? Line, ForeColor = Ink, Font = Body, Cursor = Cursors.Hand, UseVisualStyleBackColor = false };
-        if (title.Length > 1)
-        {
-            var glyph = title switch {
-                "Quay lại" => "\uE72B",
-                "Đăng xuất" => "\uE8AC", "Đăng nhập" => "\uE8D7", "Tìm kiếm" => "\uE721", "Làm mới" => "\uE72C",
-                _ when title.StartsWith("Thêm") || title.StartsWith("Nhập") || title.StartsWith("Cấp") => "\uE710",
-                _ when title.StartsWith("Sửa") || title.StartsWith("Lưu") => "\uE70F",
-                _ when title.StartsWith("Xem") => "\uE890", _ => "\uE8AB"
-            };
-            var img = new Bitmap(20,20);
-            using (var g = Graphics.FromImage(img))
-            using (var symbol = new Font("Segoe MDL2 Assets",15,GraphicsUnit.Pixel))
-            using (var brush = new SolidBrush(Ink))
-                g.DrawString(glyph,symbol,brush,0,1);
-            b.Image = img;
-            b.TextImageRelation = TextImageRelation.ImageBeforeText;
-            b.Disposed += (_,_) => img.Dispose();
-        }
-        b.FlatAppearance.BorderSize = 0;
-        b.FlatAppearance.MouseOverBackColor = ControlPaint.Dark(b.BackColor, .04f);
-        b.FlatAppearance.MouseDownBackColor = ControlPaint.Dark(b.BackColor, .1f);
-        Round(b,9);
-        return b;
+        c.Paint += (_,e) => {
+            using var pen = new Pen(Line);
+            if (tren) e.Graphics.DrawLine(pen,0,0,c.Width,0);
+            if (duoi) e.Graphics.DrawLine(pen,0,c.Height-1,c.Width,c.Height-1);
+        };
+        c.Resize += (_,_) => c.Invalidate();
     }
+
+    public static (Color Nen, Color Chu, Color Vien) MauNut(KieuNut kieu, bool enabled, bool hover, bool down)
+    {
+        if (!enabled) return (Canvas, Faint, kieu is KieuNut.Nen ? Color.Empty : Line);
+        Color Dam(Color c) => down ? ControlPaint.Dark(c, .12f) : hover ? ControlPaint.Dark(c, .05f) : c;
+        return kieu switch
+        {
+            KieuNut.Chinh => (down ? ControlPaint.Dark(AccentDark,.1f) : hover ? AccentDark : Accent, Color.White, Color.Empty),
+            KieuNut.ThanhCong => (Dam(Success), Color.White, Color.Empty),
+            KieuNut.CanhBao => (Dam(WarningSoft), WarningInk, Color.FromArgb(253,230,138)),
+            KieuNut.Nguy => (Dam(DangerSoft), DangerInk, Color.FromArgb(254,202,202)),
+            KieuNut.Nen => (down ? Line : hover ? Canvas : Color.Empty, Ink, Color.Empty),
+            _ => (down ? Line : hover ? Color.FromArgb(248,250,252) : Surface, Ink, LineStrong)
+        };
+    }
+
+    // Biểu tượng đi kèm nút, chọn theo động từ đầu câu.
+    private static string? GlyphCho(string title) => title switch
+    {
+        "Quay lại" => "\uE72B",
+        "Đăng xuất" => "\uE8AC", "Đăng nhập" => "\uE8D7", "Tìm kiếm" => "\uE721", "Làm mới" => "\uE72C",
+        "Đổi mật khẩu" => "\uE192",
+        _ when title.StartsWith("Mượn/Trả") => "\uE8AB",
+        _ when title.StartsWith("Sách ") => "\uE8F1",
+        _ when title.StartsWith("Độc giả ") => "\uE716",
+        _ when title.StartsWith("Thêm") || title.StartsWith("Nhập") || title.StartsWith("Cấp") || title.StartsWith("Lập") => "\uE710",
+        _ when title.StartsWith("Sửa") || title.StartsWith("Lưu") => "\uE70F",
+        _ when title.StartsWith("Xem") || title.StartsWith("Mở") => "\uE890",
+        _ when title.StartsWith("Hủy") || title.StartsWith("Bỏ") => "\uE711",
+        _ when title.StartsWith("Gia hạn") => "\uE787",
+        _ when title.StartsWith("Xác nhận") || title.StartsWith("Nhận") || title.StartsWith("Chọn") => "\uE73E",
+        _ when title.StartsWith("Lọc") => "\uE71C",
+        _ => null
+    };
+
+    public static NutBo Button(string title, KieuNut kieu = KieuNut.Phu) =>
+        new() { Text = title, AccessibleName = title, Kieu = kieu, Glyph = GlyphCho(title) };
+
+    // Nút chỉ có biểu tượng (ẩn/hiện menu...).
+    public static NutBo IconButton(string glyph, string name, KieuNut kieu = KieuNut.Nen) =>
+        new() { Text = "", Glyph = glyph, AccessibleName = name, Kieu = kieu, MinimumSize = new Size(38,38) };
 
     public static void Grid(DataGridView grid)
     {
-        grid.BackgroundColor = Color.White;
+        grid.BackgroundColor = Surface;
         grid.ForeColor = Ink;
         grid.Font = Body;
         grid.BorderStyle = BorderStyle.None;
@@ -74,17 +182,26 @@ internal static class AppTheme
         grid.GridColor = Line;
         grid.RowHeadersVisible = false;
         grid.EnableHeadersVisualStyles = false;
-        grid.ColumnHeadersBorderStyle = DataGridViewHeaderBorderStyle.None;
-        grid.ColumnHeadersDefaultCellStyle = new DataGridViewCellStyle { BackColor = Side, ForeColor = Ink,
-            SelectionBackColor = Side, SelectionForeColor = Ink, Font = Body, Padding = new Padding(8,0,8,0), WrapMode = DataGridViewTriState.False };
-        grid.ColumnHeadersHeight = 44;
-        grid.RowTemplate.Height = 40;
-        grid.DefaultCellStyle.Padding = new Padding(8,0,8,0);
-        grid.DefaultCellStyle.SelectionBackColor = Color.FromArgb(224,231,255);
+        grid.ColumnHeadersBorderStyle = DataGridViewHeaderBorderStyle.Single;
+        grid.ColumnHeadersDefaultCellStyle = new DataGridViewCellStyle { BackColor = Color.FromArgb(248,250,252), ForeColor = Muted,
+            SelectionBackColor = Color.FromArgb(248,250,252), SelectionForeColor = Muted, Font = Strong,
+            Padding = new Padding(10,0,10,0), WrapMode = DataGridViewTriState.False };
+        grid.ColumnHeadersHeightSizeMode = DataGridViewColumnHeadersHeightSizeMode.DisableResizing;
+        void CaoTheoDpi()
+        {
+            grid.ColumnHeadersHeight = Math.Max(grid.LogicalToDeviceUnits(42), grid.Font.Height + grid.LogicalToDeviceUnits(16));
+            grid.RowTemplate.Height = Math.Max(grid.LogicalToDeviceUnits(40), grid.Font.Height + grid.LogicalToDeviceUnits(14));
+        }
+        CaoTheoDpi();
+        grid.HandleCreated += (_,_) => CaoTheoDpi();
+        grid.DefaultCellStyle.Padding = new Padding(10,0,10,0);
+        grid.DefaultCellStyle.BackColor = Surface;
+        grid.DefaultCellStyle.SelectionBackColor = AccentSoft;
         grid.DefaultCellStyle.SelectionForeColor = Ink;
-        grid.AlternatingRowsDefaultCellStyle.BackColor = Canvas;
+        grid.AlternatingRowsDefaultCellStyle.BackColor = Color.FromArgb(250,251,253);
         grid.ReadOnly = true;
         grid.AllowUserToAddRows = grid.AllowUserToDeleteRows = false;
+        grid.AllowUserToResizeRows = false;
         grid.SelectionMode = DataGridViewSelectionMode.FullRowSelect;
         grid.AutoSizeColumnsMode = DataGridViewAutoSizeColumnsMode.DisplayedCells;
         grid.DataBindingComplete += (_,_) => {
@@ -100,12 +217,24 @@ internal static class AppTheme
             e.Value = Caption(name);
             e.FormattingApplied = true;
             if (status && e.CellStyle != null)
-                e.CellStyle.BackColor = name switch {
-                    "HienHanh" or "SanSang" or "HoatDong" or "HoanTat" => Mint,
-                    "DangMuon" or "DangXuLy" => Primary, "Mat" or "GuiLoi" => Rose,
-                    _ when name.StartsWith("Cho") || name == "DangCho" => Sand, _ => Line };
+            {
+                // Ô trạng thái: nền nhạt + chữ đậm cùng tông, giữ nguyên màu khi dòng được chọn để vẫn đọc được.
+                var (nen, chu) = MauTrangThai(name);
+                e.CellStyle.BackColor = e.CellStyle.SelectionBackColor = nen;
+                e.CellStyle.ForeColor = e.CellStyle.SelectionForeColor = chu;
+                e.CellStyle.Font = Strong;
+            }
         };
     }
+
+    public static (Color Nen, Color Chu) MauTrangThai(string name) => name switch
+    {
+        "HienHanh" or "SanSang" or "HoatDong" or "HoanTat" or "DaThuDu" or "DaNhan" or "DaGui" or "DaXacNhan" or "ChapThuan" => (SuccessSoft, SuccessInk),
+        "DangMuon" or "DangXuLy" or "DangGiuCho" or "DangCoQuyenNhan" or "DangCoQuyen" => (InfoSoft, InfoInk),
+        "Mat" or "GuiLoi" or "BiKhoa" or "TuChoi" or "DungQuyen" or "MatChoXuLy" => (DangerSoft, DangerInk),
+        _ when name.StartsWith("Cho") || name is "DangCho" or "TamDung" or "DangSua" => (WarningSoft, WarningInk),
+        _ => (Canvas, Muted)
+    };
 
     private static readonly Dictionary<string,string> Labels = new(StringComparer.Ordinal)
     {

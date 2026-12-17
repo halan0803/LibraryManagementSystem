@@ -146,10 +146,14 @@ internal static class KiemThuTaiKhoanService
     {
         for (int i = 1; i < TaiKhoanService.SoLanSaiToiDa; i++)
             KiemTra(Loi(() => a.TaiKhoan.DangNhap("tt", "Sai" + i + "xxxxx")) == "DANG_NHAP", "lần sai " + i);
-        KiemTra(Loi(() => a.TaiKhoan.DangNhap("tt", "SaiCuoixxxx")) == "TAI_KHOAN_KHOA", "lần sai thứ 5 thì khóa");
-        KiemTra(Loi(() => a.TaiKhoan.DangNhap("tt", "Demo123!")) == "TAI_KHOAN_KHOA", "đúng mật khẩu vẫn bị chặn khi đang khóa");
+        // Lần sai thứ 5 khóa tài khoản nhưng vẫn chỉ báo câu chung, không lộ việc tài khoản tồn tại.
+        KiemTra(Loi(() => a.TaiKhoan.DangNhap("tt", "SaiCuoixxxx")) == "DANG_NHAP", "lần sai thứ 5 vẫn báo câu chung");
+        KiemTra(Loi(() => a.TaiKhoan.DangNhap("tt", "SaiTiepxxxx")) == "DANG_NHAP", "sai mật khẩu khi đang khóa vẫn báo câu chung");
+        KiemTra(Loi(() => a.TaiKhoan.DangNhap("tt", "Demo123!")) == "TAI_KHOAN_KHOA", "đúng mật khẩu thì mới biết đang bị khóa");
         a.TaiKhoan.MoKhoa(ql, MaMoi(), "TK01");
         KiemTra(a.TaiKhoan.DangNhap("tt", "Demo123!").VaiTro == VaiTro.ThuThu, "mở khóa xong đăng nhập lại được");
+        KiemTra(ThongBao(() => a.TaiKhoan.DangNhap("khongtontai", "Saixxxxx")) == ThongBao(() => a.TaiKhoan.DangNhap("tt", "Saixxxxx")),
+            "tên không tồn tại và sai mật khẩu nhận cùng một thông báo");
     }
 
     private static void TimChuD(NghiepVuMuon a, PhienLamViec tt, PhienLamViec ql)
@@ -159,6 +163,12 @@ internal static class KiemThuTaiKhoanService
         a.Sach.ThemDauSach(tt, MaMoi(), "DS", "Lập trình đồ họa", "1", "Tiếng Việt", ["TG"], "TL");
         KiemTra(a.TraCuuThongKe.TraCuu(tt, "do hoa").Count == 1, "\"do hoa\" khớp \"đồ họa\"");
         KiemTra(a.TraCuuThongKe.TraCuu(tt, "duc dinh").Count == 1, "\"duc dinh\" khớp tên tác giả");
+    }
+
+    private static string? ThongBao(Action hanhDong)
+    {
+        try { hanhDong(); return null; }
+        catch (NghiepVuException e) { return e.Message; }
     }
 
     private static string? Loi(Action hanhDong)

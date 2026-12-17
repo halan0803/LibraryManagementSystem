@@ -8,14 +8,14 @@ internal sealed partial class ThuVien
 {
     private readonly DanhMucSach catalog;
     private readonly TreeNode home = new("Tổng quan");
-    private readonly Panel body = new() { Dock = DockStyle.Fill, Padding = new Padding(16), BackColor = AppTheme.Canvas };
-    private readonly Panel page = new() { Dock = DockStyle.Fill, BackColor = Color.White, Padding = new Padding(16) };
+    private readonly Panel body = new() { Dock = DockStyle.Fill, Padding = new Padding(20,16,20,16), BackColor = AppTheme.Canvas };
+    private readonly KhungThe page = new() { Dock = DockStyle.Fill, Padding = new Padding(18,14,18,14) };
     private readonly Label description = AppTheme.Label("");
     private readonly Label crumb = AppTheme.Label("");
     private readonly Label status = AppTheme.Label("Sẵn sàng");
     private readonly FlowLayoutPanel search = new() { Dock = DockStyle.Top, AutoSize = true, Padding = new Padding(0,8,0,8) };
-    private readonly TextBox keyword = new() { Width = 230, PlaceholderText = "Nhập từ khóa", AccessibleName = "Từ khóa", Margin = new Padding(4,9,6,3) };
-    private readonly CheckBox available = new() { Text = "Chỉ cuốn sẵn sàng", AutoSize = true, Margin = new Padding(4,10,6,3) };
+    private readonly TextBox keyword = new() { Width = 280, PlaceholderText = "Nhập từ khóa", AccessibleName = "Từ khóa", Margin = new Padding(4,8,8,4) };
+    private readonly CheckBox available = new() { Text = "Chỉ cuốn sẵn sàng", AutoSize = true, Margin = new Padding(4,11,10,3) };
     private Dictionary<string,string> filter = new();
     private string? source;
     private Dashboard? dashboard;
@@ -31,23 +31,38 @@ internal sealed partial class ThuVien
         BackColor = AppTheme.Canvas;
         StartPosition = FormStartPosition.CenterScreen;
         WindowState = FormWindowState.Maximized;
-        MinimumSize = new Size(720,460);
-        ClientSize = new Size(1240,700);
-        var side = new Panel { Dock = DockStyle.Left, Width = 280, Padding = new Padding(10), BackColor = AppTheme.Side };
-        var divider = new Splitter { Dock = DockStyle.Left, Width = 5, MinSize = 250, MinExtra = 450, BackColor = AppTheme.Line };
-        var brand = new Label { Text = "QUẢN LÝ\nTHƯ VIỆN\nĐẠI HỌC", Font = new Font("Segoe UI",20,FontStyle.Bold),
-            AutoSize = true, Dock = DockStyle.Top, Padding = new Padding(10,5,0,14) };
-        var logo = AppTheme.Label("\uE8F1",AppTheme.Symbol);
-        logo.Dock = DockStyle.Top;
+        MinimumSize = new Size(860,520);
+        ClientSize = new Size(1280,760);
+
+        // ---------- Thanh menu bên trái (nền tối) ----------
+        var side = new Panel { Dock = DockStyle.Left, Width = 264, Padding = new Padding(12,8,12,12), BackColor = AppTheme.Nav };
+        var divider = new Splitter { Dock = DockStyle.Left, Width = 1, MinSize = 220, MinExtra = 480, BackColor = AppTheme.Nav };
+        var brand = new Panel { Dock = DockStyle.Top, Height = 76, BackColor = AppTheme.Nav };
+        brand.Paint += (_,e) => {
+            var g = e.Graphics;
+            g.SmoothingMode = System.Drawing.Drawing2D.SmoothingMode.AntiAlias;
+            int chip = brand.LogicalToDeviceUnits(40), x = brand.LogicalToDeviceUnits(6), y = (brand.Height - chip) / 2;
+            using (var path = AppTheme.Bo(new Rectangle(x,y,chip,chip),brand.LogicalToDeviceUnits(10)))
+            using (var b = new SolidBrush(AppTheme.Accent)) g.FillPath(b,path);
+            TextRenderer.DrawText(g,"\uE8F1",AppTheme.Symbol,new Rectangle(x,y,chip,chip),Color.White,
+                TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter | TextFormatFlags.NoPadding);
+            int tx = x + chip + brand.LogicalToDeviceUnits(12);
+            var r = new Rectangle(tx,y - 2,brand.Width - tx,chip / 2 + 2);
+            TextRenderer.DrawText(g,"Thư viện",AppTheme.Section,r,Color.White,TextFormatFlags.Bottom | TextFormatFlags.NoPadding);
+            r.Y += chip / 2 + 2;
+            TextRenderer.DrawText(g,"Quản lý đại học",AppTheme.Small,r,AppTheme.NavMuted,TextFormatFlags.Top | TextFormatFlags.NoPadding);
+        };
         nav.BorderStyle = BorderStyle.None;
-        nav.BackColor = AppTheme.Side;
-        nav.ForeColor = AppTheme.Ink;
-        nav.ItemHeight = Math.Max(39,Font.Height+14);
-        nav.Indent = 15;
+        nav.BackColor = AppTheme.Nav;
+        nav.ForeColor = AppTheme.NavText;
+        nav.Indent = 0;
+        nav.ShowPlusMinus = false;
+        nav.ShowRootLines = false;
         nav.FullRowSelect = true;
         nav.ShowNodeToolTips = true;
         nav.Nodes.Add(home);
-        nav.DrawMode = TreeViewDrawMode.OwnerDrawText;
+        // Vẽ toàn bộ dòng (OwnerDrawAll) để màu chọn của hệ thống không lộ ra ở phần thụt lề.
+        nav.DrawMode = TreeViewDrawMode.OwnerDrawAll;
         TreeNode? hover = null;
         nav.MouseMove += (_,e) => {
             var next = nav.GetNodeAt(e.Location);
@@ -55,65 +70,106 @@ internal sealed partial class ThuVien
         };
         nav.MouseLeave += (_,_) => { hover = null; nav.Invalidate(); };
         nav.DrawNode += (_,e) => {
-            if (e.Node is not { } node || e.Bounds.Height < 4) return;
-            var rect = new Rectangle(e.Bounds.Left,e.Bounds.Top+2,Math.Max(1,nav.ClientSize.Width-e.Bounds.Left-2),e.Bounds.Height-4);
-            using var brush = new SolidBrush(node == nav.SelectedNode ? AppTheme.Selected : node == hover ? AppTheme.Line : AppTheme.Side);
-            e.Graphics.FillRoundedRectangle(brush,rect,new Size(8,8));
-            string glyph = node.Text switch {
-                "Trang chủ" => "", "Của tôi" => "", "Quầy lưu thông" => "",
-                "Sách và kho" or "Tìm sách" => "", "Độc giả và thẻ" => "", "Lưu thông" => "",
-                "Sự cố và bồi thường" => "", "Báo cáo và thông báo" => "",
-                _ => node.Tag is TacVu { Ghi:true } ? "" : "" };
-            int width = LogicalToDeviceUnits(30);
-            TextRenderer.DrawText(e.Graphics,glyph,AppTheme.Symbol,new Rectangle(rect.X,rect.Y,width,rect.Height),
-                AppTheme.Ink,TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter | TextFormatFlags.NoPadding);
-            rect.X += width;
-            rect.Width = Math.Max(1,rect.Width-width);
-            TextRenderer.DrawText(e.Graphics,node.Text,Font,rect,AppTheme.Ink,TextFormatFlags.VerticalCenter | TextFormatFlags.EndEllipsis);
+            if (e.Node is not { } node || e.Bounds.Height < 4 || e.Bounds.Width < 4) return;
+            var g = e.Graphics;
+            g.SmoothingMode = System.Drawing.Drawing2D.SmoothingMode.AntiAlias;
+            using (var clear = new SolidBrush(AppTheme.Nav)) g.FillRectangle(clear,new Rectangle(0,e.Bounds.Y,nav.ClientSize.Width,e.Bounds.Height));
+            int icon = nav.LogicalToDeviceUnits(30), pad = nav.LogicalToDeviceUnits(8);
+            var row = new Rectangle(0,e.Bounds.Top + 2,Math.Max(1,nav.ClientSize.Width - 1),e.Bounds.Height - 4);
+            const TextFormatFlags text = TextFormatFlags.VerticalCenter | TextFormatFlags.EndEllipsis | TextFormatFlags.NoPrefix | TextFormatFlags.SingleLine;
+            bool group = node.Tag == null && node != home && node != quay;
+            if (group)
+            {
+                // Tiêu đề nhóm: chữ in hoa nhỏ, mũi tên thu gọn/mở rộng bên phải.
+                var color = node == hover ? AppTheme.NavText : AppTheme.NavMuted;
+                var label = new Rectangle(row.X + pad,row.Y + nav.LogicalToDeviceUnits(6),row.Width - pad - icon,row.Height - nav.LogicalToDeviceUnits(6));
+                TextRenderer.DrawText(g,node.Text.ToUpperInvariant(),AppTheme.NavGroup,label,color,text);
+                TextRenderer.DrawText(g,node.IsExpanded ? "\uE70D" : "\uE76C",AppTheme.SymbolSmall,
+                    new Rectangle(row.Right - icon,label.Y,icon,label.Height),color,
+                    TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter | TextFormatFlags.NoPadding);
+                return;
+            }
+            bool selected = node == nav.SelectedNode;
+            if (selected || node == hover)
+            {
+                using var path = AppTheme.Bo(row,nav.LogicalToDeviceUnits(8));
+                using var brush = new SolidBrush(selected ? AppTheme.Accent : AppTheme.NavHover);
+                g.FillPath(brush,path);
+            }
+            var fore = selected ? Color.White : AppTheme.NavText;
+            int x = row.X + pad;
+            if (node.Level == 0)
+            {
+                string glyph = node == quay ? "\uE8AB" : node.Text == "Của tôi" ? "\uE77B" : "\uE80F";
+                TextRenderer.DrawText(g,glyph,AppTheme.SymbolSmall,new Rectangle(x,row.Y,icon,row.Height),fore,
+                    TextFormatFlags.Left | TextFormatFlags.VerticalCenter | TextFormatFlags.NoPadding);
+            }
+            x += icon;
+            TextRenderer.DrawText(g,node.Text,selected ? AppTheme.Strong : Font,new Rectangle(x,row.Y,Math.Max(1,row.Right - x - pad),row.Height),fore,text);
         };
-        side.Controls.AddRange([nav,brand,logo]);
+        side.Controls.AddRange([nav,brand]);
+
+        // ---------- Thanh tiêu đề ----------
         var main = new Panel { Dock = DockStyle.Fill };
-        var header = new TableLayoutPanel { Dock = DockStyle.Top, AutoSize = true, ColumnCount = 5, Padding = new Padding(12,8,12,8), BackColor = Color.White };
+        var header = new TableLayoutPanel { Dock = DockStyle.Top, AutoSize = true, ColumnCount = 5, Padding = new Padding(12,10,16,10), BackColor = AppTheme.Surface };
+        AppTheme.Vien(header,duoi: true);
         header.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
         header.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
         header.ColumnStyles.Add(new ColumnStyle(SizeType.Percent,100));
         header.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
         header.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
-        var toggle = AppTheme.Button("\uE700",AppTheme.Side);
-        toggle.Font = AppTheme.Symbol;
-        toggle.AccessibleName = "Ẩn hoặc hiện menu";
+        var toggle = AppTheme.IconButton("\uE700","Ẩn hoặc hiện menu");
+        toggle.Anchor = AnchorStyles.Left;
         toggle.Click += (_,_) => side.Visible = divider.Visible = !side.Visible;
-        var names = new TableLayoutPanel { AutoSize = true, Dock = DockStyle.Fill, ColumnCount = 1 };
+        back.Anchor = AnchorStyles.Left;
+        var names = new TableLayoutPanel { AutoSize = true, Dock = DockStyle.Fill, ColumnCount = 1, Margin = new Padding(8,0,8,0) };
         crumb.ForeColor = AppTheme.Muted;
+        crumb.Font = AppTheme.Small;
+        crumb.Margin = new Padding(2,2,2,0);
         title.Font = AppTheme.Heading;
         title.Padding = Padding.Empty;
+        title.Margin = new Padding(0,0,0,2);
         names.Controls.Add(crumb);
         names.Controls.Add(title);
-        var account = new FlowLayoutPanel { AutoSize = true, WrapContents = false };
-        account.Controls.AddRange([AppTheme.Label("\uE77B",AppTheme.Symbol),
-            AppTheme.Label($"{username}\n{AppTheme.Caption(session.VaiTro.ToString()!)}")]);
-        var logout = new FlowLayoutPanel { AutoSize = true, WrapContents = false };
+
+        var actions = new FlowLayoutPanel { AutoSize = true, WrapContents = false, Anchor = AnchorStyles.Right, Margin = new Padding(0,4,8,0) };
         // Thanh đi nhanh (giống thanh Check out / Check in / Search của Koha): các việc làm nhiều nhất, có phím tắt.
         if (session.VaiTro == Domain.Enums.VaiTro.ThuThu)
         {
-            var nutQuay = AppTheme.Button("Mượn/Trả F2", AppTheme.Primary);
+            var nutQuay = AppTheme.Button("Mượn/Trả  F2", KieuNut.Chinh);
             nutQuay.Click += (_,_) => MoQuay();
-            logout.Controls.Add(nutQuay);
+            actions.Controls.Add(nutQuay);
         }
-        var nutSach = AppTheme.Button("Sách F3", AppTheme.Side);
+        var nutSach = AppTheme.Button("Sách  F3");
         nutSach.Click += (_,_) => DiNhanh("Cuốn sách");
-        logout.Controls.Add(nutSach);
+        actions.Controls.Add(nutSach);
         if (session.VaiTro != Domain.Enums.VaiTro.DocGia)
         {
-            var nutDocGia = AppTheme.Button("Độc giả F4", AppTheme.Side);
+            var nutDocGia = AppTheme.Button("Độc giả  F4");
             nutDocGia.Click += (_,_) => DiNhanh("Danh sách độc giả");
-            logout.Controls.Add(nutDocGia);
+            actions.Controls.Add(nutDocGia);
         }
-        var doiMatKhau = AppTheme.Button("Đổi mật khẩu");
+
+        // Khối tài khoản: ảnh đại diện + tên + vai trò, kèm đổi mật khẩu / đăng xuất.
+        var account = new FlowLayoutPanel { AutoSize = true, WrapContents = false, Anchor = AnchorStyles.Right, Margin = new Padding(8,0,0,0) };
+        var who = new TableLayoutPanel { AutoSize = true, ColumnCount = 1, Margin = new Padding(0,4,8,0) };
+        var userName = AppTheme.Label(username,AppTheme.Strong);
+        var role = AppTheme.Label(AppTheme.Caption(session.VaiTro.ToString()!),AppTheme.Small);
+        role.ForeColor = AppTheme.Muted;
+        userName.Margin = role.Margin = new Padding(0);
+        who.Controls.AddRange([userName,role]);
+        var doiMatKhau = AppTheme.IconButton("\uE192","Đổi mật khẩu");
+        var thoat = AppTheme.IconButton("\uE8AC","Đăng xuất");
+        var tips = new ToolTip();
+        tips.SetToolTip(doiMatKhau,"Đổi mật khẩu");
+        tips.SetToolTip(thoat,"Đăng xuất");
+        tips.SetToolTip(toggle,"Ẩn / hiện menu");
+        tips.SetToolTip(back,"Quay lại (Alt + ←)");
+        Disposed += (_,_) => tips.Dispose();
         doiMatKhau.Click += (_,_) => DoiMatKhau();
-        var thoat = AppTheme.Button("Đăng xuất");
         thoat.Click += (_,_) => Close();
-        logout.Controls.AddRange([doiMatKhau, thoat]);
+        account.Controls.AddRange([new AnhDaiDien(username),who,doiMatKhau,thoat]);
+
         KeyPreview = true;
         KeyDown += (_,e) => {
             if (e.KeyCode == Keys.F2 && session.VaiTro == Domain.Enums.VaiTro.ThuThu) { e.Handled = true; MoQuay(); }
@@ -125,19 +181,28 @@ internal sealed partial class ThuVien
         back.Enabled = false;
         back.AccessibleDescription = "Quay lại trang trước (Alt + Mũi tên trái)";
         back.Click += (_,_) => GoBack();
-        header.Controls.AddRange([toggle,back,names,account,logout]);
+        header.Controls.AddRange([toggle,back,names,actions,account]);
+
+        // ---------- Thanh trạng thái ----------
         status.AutoSize = false;
-        status.Height = AppTheme.Body.Height + 16;
+        status.Height = AppTheme.Small.Height + 14;
         status.Dock = DockStyle.Bottom;
-        status.Padding = new Padding(16,5,8,6);
-        status.BackColor = AppTheme.Side;
+        status.Font = AppTheme.Small;
+        status.Padding = new Padding(16,6,8,4);
+        status.BackColor = AppTheme.Surface;
+        status.ForeColor = AppTheme.Muted;
+        AppTheme.Vien(status,tren: true);
         main.Controls.AddRange([body,header,status]);
         Controls.AddRange([main,divider,side]);
-        AppTheme.Round(page,12);
         body.Controls.Add(page);
+
+        // ---------- Vùng nội dung: mô tả, ô tìm kiếm, nút thao tác, bảng kết quả ----------
         description.Dock = DockStyle.Top;
         description.ForeColor = AppTheme.Muted;
-        var find = AppTheme.Button("Tìm kiếm",Color.FromArgb(219,234,254));
+        description.Padding = new Padding(0,0,0,4);
+        keyword.BorderStyle = BorderStyle.FixedSingle;
+        keyword.Font = new Font("Segoe UI",10.5f);
+        var find = AppTheme.Button("Tìm kiếm",KieuNut.Chinh);
         var reset = AppTheme.Button("Làm mới");
         find.Click += (_,_) => Search();
         keyword.KeyDown += (_,e) => {
@@ -154,6 +219,8 @@ internal sealed partial class ThuVien
         search.Controls.AddRange([keyword,available,find,reset]);
         bar.MaximumSize = new Size(0,150);
         bar.AutoScroll = true;
+        bar.Padding = new Padding(0,2,0,8);
+        result.Padding = new Point(14,6);
         page.Controls.AddRange([result,bar,search,description]);
         result.Deselecting += (_,_) => Remember();
         result.SelectedIndexChanged += (_,_) => {
@@ -164,11 +231,11 @@ internal sealed partial class ThuVien
         void FitMenu()
         {
             int widest = tasks.Where(t => t.Menu != null).Select(t => TenHienThi(t.Ten)).Append("Báo cáo và thông báo")
-                .Select(t => TextRenderer.MeasureText(t,Font).Width).Max();
-            divider.MinSize = Math.Max(LogicalToDeviceUnits(250),widest + LogicalToDeviceUnits(77));
+                .Select(t => TextRenderer.MeasureText(t,AppTheme.Strong).Width).Max();
+            divider.MinSize = Math.Max(LogicalToDeviceUnits(220),widest + LogicalToDeviceUnits(30 + 8 + 8 + 24 + 12));
             side.Width = Math.Max(side.Width,divider.MinSize);
-            nav.ItemHeight = Math.Max(LogicalToDeviceUnits(40),Font.Height + 10);
-            keyword.Width = LogicalToDeviceUnits(230);
+            nav.ItemHeight = Math.Max(LogicalToDeviceUnits(38),Font.Height + LogicalToDeviceUnits(14));
+            keyword.Width = LogicalToDeviceUnits(280);
         }
         Shown += (_,_) => FitMenu();
         DpiChanged += (_,_) => BeginInvoke(FitMenu);
@@ -215,14 +282,14 @@ internal sealed partial class ThuVien
 
     private void DoiMatKhau()
     {
-        using var form = new Form { Text = "Đổi mật khẩu", Font = AppTheme.Body, BackColor = AppTheme.Canvas,
+        using var form = new Form { Text = "Đổi mật khẩu", Font = AppTheme.Body, BackColor = AppTheme.Surface,
             StartPosition = FormStartPosition.CenterParent, FormBorderStyle = FormBorderStyle.FixedDialog,
-            MaximizeBox = false, MinimizeBox = false, AutoSize = true, AutoSizeMode = AutoSizeMode.GrowAndShrink, Padding = new Padding(16) };
+            MaximizeBox = false, MinimizeBox = false, AutoSize = true, AutoSizeMode = AutoSizeMode.GrowAndShrink, Padding = new Padding(24) };
         var layout = new TableLayoutPanel { AutoSize = true, ColumnCount = 1, Dock = DockStyle.Fill };
-        var cu = new TextBox { Width = 300, UseSystemPasswordChar = true };
-        var moi = new TextBox { Width = 300, UseSystemPasswordChar = true, PlaceholderText = "Ít nhất 8 ký tự" };
-        var lai = new TextBox { Width = 300, UseSystemPasswordChar = true };
-        var ok = AppTheme.Button("Đổi mật khẩu", AppTheme.Primary);
+        var cu = new TextBox { Width = 300, BorderStyle = BorderStyle.FixedSingle, UseSystemPasswordChar = true };
+        var moi = new TextBox { Width = 300, BorderStyle = BorderStyle.FixedSingle, UseSystemPasswordChar = true, PlaceholderText = "Ít nhất 8 ký tự" };
+        var lai = new TextBox { Width = 300, BorderStyle = BorderStyle.FixedSingle, UseSystemPasswordChar = true };
+        var ok = AppTheme.Button("Đổi mật khẩu", KieuNut.Chinh);
         layout.Controls.AddRange([AppTheme.Label("Mật khẩu hiện tại"), cu, AppTheme.Label("Mật khẩu mới"), moi,
             AppTheme.Label("Nhập lại mật khẩu mới"), lai, ok]);
         form.Controls.Add(layout);

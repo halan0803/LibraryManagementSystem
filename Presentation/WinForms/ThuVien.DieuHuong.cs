@@ -9,7 +9,7 @@ internal sealed partial class ThuVien
         SortOrder SortOrder, Dictionary<string,string> Keys, int Row, int Column, int Top, int Left,
         Dictionary<string,object>? Conditions, object? Receipt, Point Scroll);
 
-    private readonly Button back = AppTheme.Button("Quay lại",AppTheme.Side);
+    private readonly Button back = AppTheme.Button("Quay lại",KieuNut.Nen);
     private readonly Stack<TrangDaXem> history = new();
     private bool restoring;
     private bool changingTabs;

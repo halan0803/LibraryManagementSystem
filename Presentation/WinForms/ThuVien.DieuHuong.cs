@@ -44,7 +44,7 @@ internal sealed partial class ThuVien
         restoring = true;
         try
         {
-            var node = state.Task == null ? home : nodes[state.Task.Ten];
+            var node = state.Task == null ? home : nodes.GetValueOrDefault(state.Task.Ten) ?? home;
             nav.SelectedNode = node;
             node.EnsureVisible();
             if (state.Task == null)
@@ -86,7 +86,7 @@ internal sealed partial class ThuVien
         {
             foreach (var (name,value) in values)
             {
-                var control = DuLieuNhap.TaoO(name,session);
+                var control = DuLieuNhap.TaoO(name,session,chon: false);
                 inputs.Add(name,control);
                 if (control is DateTimePicker date) date.Value = (DateTime)value;
                 else if (control is CheckBox check) check.Checked = (bool)value;

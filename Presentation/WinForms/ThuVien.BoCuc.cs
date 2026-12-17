@@ -1,5 +1,6 @@
 using System.Data;
 using LibraryManagementSystem.Domain.Exceptions;
+using LibraryManagementSystem.Domain.Enums;
 
 namespace LibraryManagementSystem.WinForms;
 
@@ -59,10 +60,10 @@ internal sealed partial class ThuVien
             using var brush = new SolidBrush(node == nav.SelectedNode ? AppTheme.Selected : node == hover ? AppTheme.Line : AppTheme.Side);
             e.Graphics.FillRoundedRectangle(brush,rect,new Size(8,8));
             string glyph = node.Text switch {
-                "Tổng quan" => "\uE80F", "Danh mục và vị trí" => "\uE8F1", "Thẻ thư viện" => "\uE8C7",
-                "Mượn và gia hạn" => "\uE8CB", "Trả sách và thu tiền" => "\uE8C7", "Hàng chờ và giữ chỗ" => "\uE823",
-                "Sự cố và bồi thường" => "\uE7BA", "Hồ sơ độc giả" => "\uE77B", "Tra cứu và thống kê" => "\uE9D9",
-                "Thông báo" => "\uE715", _ => node.Tag is TacVu { Ghi:true } ? "\uE70F" : "\uE8A5" };
+                "Trang chủ" => "", "Của tôi" => "", "Quầy lưu thông" => "",
+                "Sách và kho" or "Tìm sách" => "", "Độc giả và thẻ" => "", "Lưu thông" => "",
+                "Sự cố và bồi thường" => "", "Báo cáo và thông báo" => "",
+                _ => node.Tag is TacVu { Ghi:true } ? "" : "" };
             int width = LogicalToDeviceUnits(30);
             TextRenderer.DrawText(e.Graphics,glyph,AppTheme.Symbol,new Rectangle(rect.X,rect.Y,width,rect.Height),
                 AppTheme.Ink,TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter | TextFormatFlags.NoPadding);
@@ -91,8 +92,36 @@ internal sealed partial class ThuVien
         var account = new FlowLayoutPanel { AutoSize = true, WrapContents = false };
         account.Controls.AddRange([AppTheme.Label("\uE77B",AppTheme.Symbol),
             AppTheme.Label($"{username}\n{AppTheme.Caption(session.VaiTro.ToString()!)}")]);
-        var logout = AppTheme.Button("Đăng xuất");
-        logout.Click += (_,_) => Close();
+        var logout = new FlowLayoutPanel { AutoSize = true, WrapContents = false };
+        // Thanh đi nhanh (giống thanh Check out / Check in / Search của Koha): các việc làm nhiều nhất, có phím tắt.
+        if (session.VaiTro == Domain.Enums.VaiTro.ThuThu)
+        {
+            var nutQuay = AppTheme.Button("Mượn/Trả F2", AppTheme.Primary);
+            nutQuay.Click += (_,_) => MoQuay();
+            logout.Controls.Add(nutQuay);
+        }
+        var nutSach = AppTheme.Button("Sách F3", AppTheme.Side);
+        nutSach.Click += (_,_) => DiNhanh("Cuốn sách");
+        logout.Controls.Add(nutSach);
+        if (session.VaiTro != Domain.Enums.VaiTro.DocGia)
+        {
+            var nutDocGia = AppTheme.Button("Độc giả F4", AppTheme.Side);
+            nutDocGia.Click += (_,_) => DiNhanh("Danh sách độc giả");
+            logout.Controls.Add(nutDocGia);
+        }
+        var doiMatKhau = AppTheme.Button("Đổi mật khẩu");
+        doiMatKhau.Click += (_,_) => DoiMatKhau();
+        var thoat = AppTheme.Button("Đăng xuất");
+        thoat.Click += (_,_) => Close();
+        logout.Controls.AddRange([doiMatKhau, thoat]);
+        KeyPreview = true;
+        KeyDown += (_,e) => {
+            if (e.KeyCode == Keys.F2 && session.VaiTro == Domain.Enums.VaiTro.ThuThu) { e.Handled = true; MoQuay(); }
+            else if (e.KeyCode == Keys.F3) { e.Handled = true; DiNhanh("Cuốn sách"); }
+            else if (e.KeyCode == Keys.F4 && session.VaiTro != Domain.Enums.VaiTro.DocGia) { e.Handled = true; DiNhanh("Danh sách độc giả"); }
+            else if (e.KeyCode == Keys.Escape && custom is QuayLuuThong q) { e.Handled = true; q.KetThucLuot(); }
+            else if (e.Control && e.KeyCode == Keys.F && search.Visible) { e.Handled = true; keyword.Focus(); keyword.SelectAll(); }
+        };
         back.Enabled = false;
         back.AccessibleDescription = "Quay lại trang trước (Alt + Mũi tên trái)";
         back.Click += (_,_) => GoBack();
@@ -130,10 +159,12 @@ internal sealed partial class ThuVien
         result.SelectedIndexChanged += (_,_) => {
             if (active?.Ten == "Danh mục dùng chung") BuildActions();
             UpdateCount();
+            UpdateButtons();
         };
         void FitMenu()
         {
-            int widest = tasks.Select(t => TextRenderer.MeasureText(t.Ten,Font).Width).Max();
+            int widest = tasks.Where(t => t.Menu != null).Select(t => TenHienThi(t.Ten)).Append("Báo cáo và thông báo")
+                .Select(t => TextRenderer.MeasureText(t,Font).Width).Max();
             divider.MinSize = Math.Max(LogicalToDeviceUnits(250),widest + LogicalToDeviceUnits(77));
             side.Width = Math.Max(side.Width,divider.MinSize);
             nav.ItemHeight = Math.Max(LogicalToDeviceUnits(40),Font.Height + 10);
@@ -143,10 +174,77 @@ internal sealed partial class ThuVien
         DpiChanged += (_,_) => BeginInvoke(FitMenu);
     }
 
+    // Trang riêng (Quầy lưu thông, Của tôi) thay cho bảng kết quả chung; bị bỏ khi chuyển trang.
+    private Control? custom;
+
+    // Quầy lưu thông là một trang trong cửa sổ chính (không còn là hộp thoại riêng),
+    // nên thủ thư vẫn thấy menu và chuyển qua lại được. Có thể mở sẵn hồ sơ theo mã thẻ.
+    private void MoQuay(string? maThe = null)
+    {
+        if (session.VaiTro != VaiTro.ThuThu) return;
+        if (nav.SelectedNode != quay)
+        {
+            restoringSelection = true;
+            try { nav.SelectedNode = quay; } finally { restoringSelection = false; }
+            Remember();
+        }
+        active = null;
+        receipt = null;
+        conditions = null;
+        ShowPage("Lưu thông","Quầy lưu thông");
+        page.Visible = false;
+        status.Text = "Quét hoặc gõ mã thẻ / tên độc giả để mượn; tab Trả sách để nhận trả. Esc: kết thúc lượt.";
+        var form = new QuayLuuThong(nghiepVu, session, clock)
+            { TopLevel = false, FormBorderStyle = FormBorderStyle.None, WindowState = FormWindowState.Normal, Dock = DockStyle.Fill };
+        custom = form;
+        body.Controls.Add(form);
+        form.Show();
+        form.BatDau(maThe);
+    }
+
+    private bool restoringSelection;
+
+    // Đi nhanh tới trang tìm kiếm và đặt con trỏ vào ô tìm.
+    private void DiNhanh(string ten)
+    {
+        if (!nodes.TryGetValue(ten, out var node)) return;
+        if (nav.SelectedNode != node) nav.SelectedNode = node;
+        keyword.Focus();
+        keyword.SelectAll();
+    }
+
+    private void DoiMatKhau()
+    {
+        using var form = new Form { Text = "Đổi mật khẩu", Font = AppTheme.Body, BackColor = AppTheme.Canvas,
+            StartPosition = FormStartPosition.CenterParent, FormBorderStyle = FormBorderStyle.FixedDialog,
+            MaximizeBox = false, MinimizeBox = false, AutoSize = true, AutoSizeMode = AutoSizeMode.GrowAndShrink, Padding = new Padding(16) };
+        var layout = new TableLayoutPanel { AutoSize = true, ColumnCount = 1, Dock = DockStyle.Fill };
+        var cu = new TextBox { Width = 300, UseSystemPasswordChar = true };
+        var moi = new TextBox { Width = 300, UseSystemPasswordChar = true, PlaceholderText = "Ít nhất 8 ký tự" };
+        var lai = new TextBox { Width = 300, UseSystemPasswordChar = true };
+        var ok = AppTheme.Button("Đổi mật khẩu", AppTheme.Primary);
+        layout.Controls.AddRange([AppTheme.Label("Mật khẩu hiện tại"), cu, AppTheme.Label("Mật khẩu mới"), moi,
+            AppTheme.Label("Nhập lại mật khẩu mới"), lai, ok]);
+        form.Controls.Add(layout);
+        form.AcceptButton = ok;
+        ok.Click += (_,_) => {
+            if (moi.Text != lai.Text) { MessageBox.Show(form, "Hai lần nhập mật khẩu mới không khớp.", form.Text); lai.Focus(); return; }
+            try
+            {
+                nghiepVu.TaiKhoan.DoiMatKhau(session, Guid.NewGuid().ToString(), cu.Text, moi.Text);
+                form.DialogResult = DialogResult.OK;
+            }
+            catch (NghiepVuException ex) { MessageBox.Show(form, ex.Message, form.Text, MessageBoxButtons.OK, MessageBoxIcon.Warning); }
+        };
+        if (form.ShowDialog(this) == DialogResult.OK) status.Text = "✓ Đã đổi mật khẩu.";
+    }
+
     private void ShowPage(string group,string name)
     {
         dashboard?.Dispose();
         dashboard = null;
+        custom?.Dispose();
+        custom = null;
         page.Visible = true;
         title.Text = name;
         crumb.Text = "Thư viện   /   " + group;
@@ -161,12 +259,20 @@ internal sealed partial class ThuVien
         active = null;
         receipt = null;
         conditions = null;
-        ShowPage("Tổng quan","Tổng quan");
+        ShowPage(home.Text,home.Text);
         crumb.Text = "Thư viện đại học";
         page.Visible = false;
         status.Text = $"Sẵn sàng   ·   {session.MaTaiKhoan}   ·   {clock.HomNay:dd/MM/yyyy}";
         try
         {
+            // Độc giả: trang "Của tôi" gom sách đang mượn, đăng ký chờ, khoản phải trả, thông báo.
+            if (session.VaiTro == VaiTro.DocGia)
+            {
+                var mine = new TrangCuaToi(nghiepVu, session, clock, () => DiNhanh("Cuốn sách"), s => status.Text = s) { Dock = DockStyle.Fill };
+                custom = mine;
+                body.Controls.Add(mine);
+                return;
+            }
             dashboard = new Dashboard(nghiepVu,session,clock.HomNay,OpenMetric) { Dock = DockStyle.Fill };
             body.Controls.Add(dashboard);
         }

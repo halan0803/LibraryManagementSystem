@@ -8,6 +8,9 @@ internal enum Quyen { TatCa, NhanVien, ThuThu, QuanLy, MuonGiaHan }
 internal sealed record TacVu(string Nhom, string Ten, Quyen Quyen, bool Ghi, string[] Truong,
     Func<DuLieuNhap, object?> Chay)
 {
+    // Nhóm hiển thị trên menu trái; null = không có mục riêng trên menu, chỉ mở bằng nút trên trang liên quan.
+    public string? Menu { get; init; }
+
     public bool ChoPhep(VaiTro? vaiTro) => Quyen switch
     {
         WinForms.Quyen.NhanVien => vaiTro is VaiTro.ThuThu or VaiTro.QuanLy,
@@ -20,7 +23,7 @@ internal sealed record TacVu(string Nhom, string Ten, Quyen Quyen, bool Ghi, str
 
 internal static class DanhSachTacVu
 {
-    public static List<TacVu> Tao(NghiepVuMuon a, PhienLamViec p)
+    public static List<TacVu> Tao(NghiepVuMuon a, PhienLamViec p, LibraryManagementSystem.Application.Interfaces.IDongHo dongHo)
     {
         var ds = new List<TacVu>();
         const Quyen all = Quyen.TatCa, nv = Quyen.NhanVien, tt = Quyen.ThuThu, ql = Quyen.QuanLy;
@@ -53,6 +56,9 @@ internal static class DanhSachTacVu
             a.Sach.NhapCuon(p, f.Id, f["Mã cuốn"], f["Mã đầu sách"], f.GiaBia(), f.TinhTrang(), f.TuyChon("Mã kệ"), f.TuyChon("Vị trí chi tiết")));
         Them("Chuyển kệ", nv, true, "Mã cuốn|Mã kệ|?Vị trí chi tiết", f =>
             a.Sach.ChuyenKe(p, f.Id, f["Mã cuốn"], f["Mã kệ"], f.TuyChon("Vị trí chi tiết"), Version(f["Mã cuốn"])));
+        // Cuốn đang sửa (sau khi trả hỏng) được đưa lại lưu thông: chỉ chọn Tốt hoặc Hao mòn.
+        Them("Hoàn tất sửa chữa", nv, true, "Mã cuốn|Tình trạng", f =>
+            a.Sach.HoanTatSuaChua(p, f.Id, f["Mã cuốn"], f.TinhTrang()));
         Them("Ngừng dùng kệ", nv, true, "Mã kệ", f => a.Sach.NgungDungKe(p, f.Id, f["Mã kệ"]));
 
         nhom = "Thẻ thư viện";
@@ -64,9 +70,19 @@ internal static class DanhSachTacVu
         Them("Gia hạn thẻ", nv, true, "Mã thẻ", f => a.The.GiaHanThe(p, f.Id, f["Mã thẻ"]));
         Them("Khôi phục thẻ", nv, true, "Mã thẻ", f => a.The.KhoiPhucThe(p, f.Id, f["Mã thẻ"]));
 
+        Them("Tạo tài khoản độc giả", nv, true, "Mã độc giả|Tên đăng nhập|Mật khẩu", f =>
+            new { MaTaiKhoan = a.TaiKhoan.TaoTaiKhoanDocGia(p, f.Id, f["Mã độc giả"], f["Tên đăng nhập"], f["Mật khẩu"]) });
+
+        nhom = "Tài khoản";
+        Them("Danh sách tài khoản", nv, false, "", f => a.TaiKhoan.DanhSach(p));
+        Them("Mở khóa tài khoản", ql, true, "Mã tài khoản", f => new { MaTaiKhoan = a.TaiKhoan.MoKhoa(p, f.Id, f["Mã tài khoản"]) });
+        Them("Vô hiệu hóa tài khoản", ql, true, "Mã tài khoản|Lý do", f =>
+            new { MaTaiKhoan = a.TaiKhoan.VoHieuHoa(p, f.Id, f["Mã tài khoản"], f["Lý do"]) });
+
         nhom = "Mượn và gia hạn";
-        Them("Lượt đang mượn", all, false, "Mã độc giả", f =>
-            a.TraCuuThongKe.XemNghiaVu(p, DocGia(f)).LichSuMuon.Where(x => x.TrangThai == TrangThaiMuon.DangMuon).ToArray());
+        // Không bắt nhập mã trước: mở màn là thấy ngay các lượt đang mượn (độc giả chỉ thấy của mình),
+        // ô tìm kiếm phía trên lọc theo mã cuốn, tên sách, họ tên, mã độc giả hoặc mã trường.
+        Them("Lượt đang mượn", all, false, "", f => a.TraCuuThongKe.DanhSachDangMuon(p));
         Them("Lập phiếu mượn", tt, true, "Mã thẻ|Mã cuốn (cách nhau bằng dấu phẩy)", f =>
             a.MuonTra.LapPhieuMuon(p, f.Id, f["Mã thẻ"], f.CacMa("Mã cuốn (cách nhau bằng dấu phẩy)")
             .Select(ma => new CuonMuon(ma, Version(ma))).ToArray()));
@@ -96,12 +112,50 @@ internal static class DanhSachTacVu
         Them("Tạm dừng đợt", nv, true, "Mã cuốn|Lý do", f => a.HangCho.TamDungDot(p, f.Id, f["Mã cuốn"], f["Lý do"]));
 
         nhom = "Sự cố và bồi thường";
-        Them("Xem sự cố", nv, false, "Mã độc giả", f => a.TraCuuThongKe.XemSuCo(p, f["Mã độc giả"]));
+        // Mở ra là thấy mọi sự cố (chưa xong ở trên), không bắt gõ mã độc giả trước.
+        // Kèm giá của cuốn (giá bìa, giá quản lý định nếu không có giá bìa), giá đã chốt để bồi thường
+        // và hai khoản độc giả phải trả (bồi thường, phạt quá hạn) để thủ thư nhìn là biết số tiền.
+        Them("Xem sự cố", nv, false, "", f =>
+        {
+            var cuonTheoMa = a.Sach.DanhSachCuon(p).ToDictionary(x => x.MaCuon);
+            return a.HoSo.DanhSach(p).SelectMany(d =>
+            {
+                var suCo = a.TraCuuThongKe.XemSuCo(p, d.MaDocGia);
+                if (suCo.Count == 0) return [];
+                var nghiaVu = a.TraCuuThongKe.XemNghiaVu(p, d.MaDocGia);
+                var dong = nghiaVu.LichSuMuon.ToLookup(x => x.MaDong);
+                return suCo.Select(s =>
+                {
+                    var maCuon = dong[s.MaDongMuon].FirstOrDefault()?.MaCuon ?? "";
+                    var cuon = cuonTheoMa.GetValueOrDefault(maCuon);
+                    var boiThuong = nghiaVu.KhoanThu.FirstOrDefault(k => k.MaKhoan == s.MaKhoanBoiThuong);
+                    var phatQuaHan = nghiaVu.KhoanThu.FirstOrDefault(k =>
+                        k.MaDongMuon == s.MaDongMuon && k.Loai == LoaiKhoanThu.PhatQuaHan);
+                    return new { s.MaSuCo, s.Loai, s.TrangThai, d.HoTen, d.MaDocGia, MaCuon = maCuon,
+                        cuon?.GiaBia, cuon?.GiaDinhGia, s.GiaTriChot,
+                        TienBoiThuong = boiThuong?.SoTienChot, BoiThuongConNo = boiThuong?.SoTienConNo(),
+                        TienPhat = phatQuaHan?.SoTienChot, PhatConNo = phatQuaHan?.SoTienConNo(),
+                        s.MaDongMuon };
+                });
+            }).OrderBy(x => x.TrangThai == TrangThaiSuCo.HoanTat).ToArray();
+        });
         Them("Báo mất", tt, true, "Mã dòng mượn|Minh chứng", f => a.SuCo.BaoMat(p, f.Id, f["Mã dòng mượn"], f["Minh chứng"]));
         Them("Duyệt định giá", ql, true, "Mã cuốn|Giá định|Căn cứ", f => a.SuCo.DuyetDinhGia(p, f.Id, f["Mã cuốn"], f.SoTien("Giá định"), f["Căn cứ"]));
+        // Hai thao tác chốt tiền trả về câu có số tiền (thay vì mã khoản) để thanh trạng thái báo rõ cho thủ thư.
         Them("Chốt bồi thường", tt, true, "Mã sự cố|Căn cứ|Hỏng đã có khi giao", f =>
-            a.SuCo.ChotBoiThuong(p, f.Id, f["Mã sự cố"], f["Căn cứ"], f.Co("Hỏng đã có khi giao")));
-        Them("Chốt phạt mất", tt, true, "Mã sự cố", f => a.SuCo.ChotPhatMat(p, f.Id, f["Mã sự cố"]));
+        {
+            var maKhoan = a.SuCo.ChotBoiThuong(p, f.Id, f["Mã sự cố"], f["Căn cứ"], f.Co("Hỏng đã có khi giao"));
+            if (maKhoan is null) return "Không phải bồi thường, sự cố đã hoàn tất.";
+            var khoan = a.HoSo.DanhSach(p).SelectMany(d => a.TraCuuThongKe.XemNghiaVu(p, d.MaDocGia).KhoanThu)
+                .FirstOrDefault(k => k.MaKhoan == maKhoan);
+            return khoan is null ? $"Đã tạo khoản bồi thường {maKhoan}."
+                : $"Độc giả {khoan.MaDocGia} phải bồi thường {khoan.SoTienChot:N0}đ. Thu ở tab Thu tiền của Quầy lưu thông.";
+        });
+        Them("Chốt phạt mất", tt, true, "Mã sự cố", f =>
+        {
+            var kq = a.SuCo.ChotPhatMat(p, f.Id, f["Mã sự cố"]);
+            return $"Phạt trả trễ còn nợ {kq.PhatConNo:N0}đ, bồi thường còn nợ {kq.BoiThuongConNo:N0}đ.";
+        });
         Them("Tất toán mất", tt, true, "Mã sự cố", f => a.SuCo.TatToanMat(p, f.Id, f["Mã sự cố"]));
         Them("Duyệt bản thay thế", ql, true, "Mã sự cố|Mã đầu sách mới|Căn cứ", f =>
             a.SuCo.DuyetBanThayThe(p, f.Id, f["Mã sự cố"], f["Mã đầu sách mới"], f["Căn cứ"]));
@@ -124,8 +178,27 @@ internal static class DanhSachTacVu
         Them("Thống kê theo kỳ", nv, false, "Từ ngày|Đến ngày", f => a.TraCuuThongKe.ThongKe(p, f.Ngay("Từ ngày"), f.Ngay("Đến ngày")));
         nhom = "Thông báo";
         Them("Hộp thông báo", all, false, "", f => a.ThongBao.DanhSach(p));
-        Them("Nhắc quá hạn", nv, true, "", f => { a.ThongBao.TaoNhacQuaHan(DateOnly.FromDateTime(DateTime.Today)); return "Đã kiểm tra các lượt quá hạn."; });
+        Them("Nhắc quá hạn", nv, true, "", f => { a.ThongBao.TaoNhacQuaHan(dongHo.HomNay); return "Đã kiểm tra các lượt quá hạn."; });
         Them("Gửi lại thông báo", nv, true, "Mã thông báo", f => a.ThongBao.GuiLai(p, f.Id, f["Mã thông báo"]));
-        return ds.Where(t => t.ChoPhep(p.VaiTro)).ToList();
+        return ds.Where(t => t.ChoPhep(p.VaiTro)).Select(t => t with { Menu = MenuCua(t.Ten, p.VaiTro) }).ToList();
+    }
+
+    // Menu theo công việc hằng ngày: chỉ các trang xem/tra cứu, mỗi vai trò một bộ gọn.
+    // Thao tác ghi (cấp thẻ, gia hạn, chốt bồi thường...) là nút trên trang của đối tượng tương ứng.
+    public static readonly string[] ThuTuNhom = ["Sách và kho", "Độc giả và thẻ", "Lưu thông", "Sự cố và bồi thường", "Báo cáo và thông báo", "Tìm sách"];
+
+    private static string? MenuCua(string ten, VaiTro? vaiTro)
+    {
+        if (vaiTro == VaiTro.DocGia)
+            return ten is "Đầu sách" or "Cuốn sách" ? "Tìm sách" : null;
+        return ten switch
+        {
+            "Đầu sách" or "Cuốn sách" or "Danh mục dùng chung" => "Sách và kho",
+            "Danh sách độc giả" or "Danh sách thẻ" or "Lịch sử và nghĩa vụ" or "Danh sách tài khoản" => "Độc giả và thẻ",
+            "Lượt đang mượn" or "Danh sách đăng ký" or "Các đợt giữ chỗ" => "Lưu thông",
+            "Xem sự cố" => "Sự cố và bồi thường",
+            "Thống kê theo kỳ" or "Hộp thông báo" => "Báo cáo và thông báo",
+            _ => null
+        };
     }
 }

@@ -109,6 +109,8 @@ internal static class AppTheme
 
     private static readonly Dictionary<string,string> Labels = new(StringComparer.Ordinal)
     {
+        ["MaTaiKhoan"] = "Mã tài khoản", ["TenDangNhap"] = "Tên đăng nhập", ["MaNhanVien"] = "Mã nhân viên",
+        ["SoTienConNo"] = "Số tiền còn nợ",
         ["MaNguoiThu"] = "Mã người thu", ["ChiTiet"] = "Chi tiết", ["CanCuThu"] = "Căn cứ thu",
         ["LoaiDoiTuong"] = "Loại đối tượng", ["LyDo"] = "Lý do", ["MaDauSachThayThe"] = "Mã đầu sách thay thế",
         ["MaTacGia"]="Mã tác giả", ["MaTheLoai"]="Mã thể loại", ["MaNXB"]="Mã NXB",

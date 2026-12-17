@@ -35,14 +35,25 @@ internal sealed class NhapLieu : Form
             var name = spec.TrimStart('?');
             layout.Controls.Add(new Label { Text = spec.StartsWith('?') ? name + " (tùy chọn)" : name + " *",
                 AutoSize = true, Margin = new Padding(3,8,3,3) });
-            var c = DuLieuNhap.TaoO(name, session);
-            if (initial.TryGetValue(name, out var value) && c is TextBox { ReadOnly: false }) c.Text = value;
+            // Ô đầu của tác vụ tạo mới là mã của chính đối tượng mới: phải gõ, không chọn từ danh sách.
+            bool maMoi = spec == task.Truong[0] && (task.Ten.StartsWith("Lưu ") || task.Ten is "Thêm đầu sách" or "Nhập cuốn" or "Sửa đầu sách");
+            var c = DuLieuNhap.TaoO(name, session, chon: !maMoi);
+            bool coSan = initial.TryGetValue(name, out var value) && value.Length > 0;
+            if (coSan) DuLieuNhap.DienSan(c, value!);
             c.AccessibleName = name;
             if (initial.ContainsKey("Khóa mã") && spec == task.Truong[0] && c is TextBox code)
                 code.ReadOnly = true;
+            // Mã lấy từ dòng đang chọn chỉ để xem, không cho sửa nhầm.
+            if (coSan && MaTheoDong.Contains(name))
+            {
+                if (c is TextBox box) box.ReadOnly = true; else c.Enabled = false;
+            }
             c.Dock = DockStyle.Top;
             controls.Add(name, c);
             layout.Controls.Add(c);
+            if (DuLieuNhap.GoiY(name) is { } goiY)
+                layout.Controls.Add(new Label { Text = goiY, AutoSize = true, ForeColor = AppTheme.Muted,
+                    MaximumSize = new Size(500, 0), Margin = new Padding(3, 2, 3, 4) });
         }
         if (controls.Count == 0) layout.Controls.Add(new Label { AutoSize = true, Text = task.Ten + "?" });
         scroll.Controls.Add(layout);
@@ -69,21 +80,38 @@ internal sealed class NhapLieu : Form
                     string.Equals(r[0].ToString(),f[task.Truong[0]],StringComparison.OrdinalIgnoreCase)))
                     throw new ArgumentException("Mã này đã tồn tại. Hãy chọn dòng và dùng chức năng sửa.");
                 if (task.Ten == "Cuốn sách") MaDauSach = f.TuyChon("Mã đầu sách");
-                if (task.Ghi && MessageBox.Show(this, $"Xác nhận thao tác “{task.Ten}”?", "Xác nhận",
+                // Chỉ hỏi lại với thao tác khó hoàn tác (tiền, mất sách, khóa, đóng hồ sơ...), và nói rõ sẽ làm gì.
+                if (task.Ghi && !KhongCanHoi.Contains(task.Ten) && !task.Ten.StartsWith("Lưu ") &&
+                    MessageBox.Show(this, TomTat(task, controls), "Xác nhận",
                     MessageBoxButtons.YesNo, MessageBoxIcon.Question, MessageBoxDefaultButton.Button2) != DialogResult.Yes) return;
                 KetQua = task.Chay(f);
                 if (!task.Ghi)
                     Conditions = controls.ToDictionary(pair => pair.Key,pair => pair.Value switch {
                         DateTimePicker date => (object)date.Value,
                         CheckBox check => check.Checked,
-                        var input => input.Text
+                        _ => f.TuyChon(pair.Key) ?? ""
                     });
                 DialogResult = DialogResult.OK;
             }
             catch (Exception ex) when (ex is NghiepVuException or ArgumentException or FormatException or OverflowException or IOException)
             {
-                MessageBox.Show(this, ex.Message, task.Ten, MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                GoiYLoi.Hien(this, ex, task.Ten);
             }
         };
+    }
+
+    private static readonly HashSet<string> MaTheoDong = ["Mã dòng mượn", "Mã sự cố", "Mã đợt", "Mã đăng ký", "Mã khoản",
+        "Mã thông báo", "Mã tài khoản", "Mã thẻ cũ", "Mã thẻ", "Mã cuốn", "Mã độc giả", "Mã dòng nguồn"];
+
+    private static readonly HashSet<string> KhongCanHoi = ["Thêm đầu sách", "Sửa đầu sách", "Nhập cuốn", "Chuyển kệ",
+        "Đăng ký chờ", "Gia hạn lượt mượn", "Gửi lại thông báo", "Nhắc quá hạn", "Xét lượt hết hạn", "Cấp thẻ"];
+
+    private static string TomTat(TacVu task, Dictionary<string,Control> controls)
+    {
+        var dong = controls
+            .Select(x => (Ten: x.Key, GiaTri: DuLieuNhap.HienThi(x.Value)))
+            .Where(x => x.GiaTri.Length > 0)
+            .Select(x => $"   • {x.Ten.Replace(" (cách nhau bằng dấu phẩy)", "")}: {x.GiaTri}");
+        return $"Bạn sắp thực hiện: {task.Ten}\r\n\r\n{string.Join("\r\n", dong)}\r\n\r\nThao tác này được ghi nhật ký và có thể không hoàn tác được. Tiếp tục?";
     }
 }

@@ -20,8 +20,53 @@ internal static class BangKetQua
         ["MaKhoan"]="Mã khoản", ["MaSuCo"]="Mã sự cố", ["MaDangKy"]="Mã đăng ký", ["MaDot"]="Mã đợt",
         ["HoTen"]="Họ tên", ["SoTien"]="Số tiền", ["TienPhat"]="Tiền phạt", ["MaThuVien"]="Mã thư viện",
         ["NoiDung"]="Nội dung", ["NguoiNhan"]="Người nhận", ["The"]="Thẻ", ["Cuon"]="Cuốn sách",
+        ["MaTruong"]="Mã trường", ["SoNgayQuaHan"]="Số ngày quá hạn",
+        ["GiaTriChot"]="Giá chốt bồi thường", ["TienBoiThuong"]="Tiền bồi thường",
+        ["BoiThuongConNo"]="Bồi thường còn nợ", ["PhatConNo"]="Phạt còn nợ",
         ["TongThucThu"]="Tổng thực thu", ["TongPhaiThu"]="Tổng phải thu", ["KetQua"]="Kết quả"
     };
+    // Ngày hiện hành lấy từ IDongHo (form chính gán), dùng để tô màu các dòng quá hạn.
+    public static Func<DateOnly>? HomNay { get; set; }
+    public static readonly Color MauQuaHan = Color.FromArgb(254, 226, 226);
+
+    // Dòng còn đang mượn mà hạn trả đã qua thì tô đỏ nhạt (giống danh sách mượn của Libib).
+    public static void ToQuaHan(DataGridView grid)
+    {
+        grid.CellFormatting += (_, e) =>
+        {
+            if (e.RowIndex < 0 || HomNay is null || !grid.Columns.Contains("HanTra")) return;
+            var row = grid.Rows[e.RowIndex];
+            var han = row.Cells["HanTra"].Value?.ToString();
+            bool conMuon = !grid.Columns.Contains("TrangThai") ||
+                row.Cells["TrangThai"].Value?.ToString() is "DangMuon" or "Đang mượn";
+            if (conMuon && DateOnly.TryParse(han, System.Globalization.CultureInfo.InvariantCulture, out var hanTra) && hanTra < HomNay())
+                e.CellStyle!.BackColor = MauQuaHan;
+        };
+    }
+
+    // Ẩn cột chỉ chứa mã GUID do hệ thống sinh (mã dòng mượn, mã phiếu...): người dùng không cần đọc
+    // chúng. Cột vẫn còn trong lưới nên các nút thao tác lấy giá trị từ dòng đã chọn như trước,
+    // và ô tìm kiếm vẫn lọc được theo các mã này.
+    private static void AnMaNoiBo(DataGridView grid, DataTable table)
+    {
+        var an = grid.Columns.Cast<DataGridViewColumn>().Where(col => table.Columns.Contains(col.Name) && LaMaNoiBo(table, col.Name)).ToList();
+        if (an.Count == 0 || an.Count == grid.Columns.Count) return;
+        foreach (var col in an) col.Visible = false;
+    }
+
+    private static bool LaMaNoiBo(DataTable table, string column)
+    {
+        bool coGiaTri = false;
+        foreach (DataRow row in table.Rows)
+        {
+            var value = row[column]?.ToString() ?? "";
+            if (value.Length == 0) continue;
+            if (!Guid.TryParse(value, out _)) return false;
+            coGiaTri = true;
+        }
+        return coGiaTri;
+    }
+
     public static string Ten(string key) => TieuDe.GetValueOrDefault(key) ?? AppTheme.Caption(key);
 
     public static void Hien(TabControl tabs, object? value, Action<DataGridView> onDouble)
@@ -81,6 +126,7 @@ internal static class BangKetQua
                 MultiSelect = false, SelectionMode = DataGridViewSelectionMode.FullRowSelect, BorderStyle = BorderStyle.None,
                 BackgroundColor = Color.White, AutoSizeColumnsMode = DataGridViewAutoSizeColumnsMode.DisplayedCells };
             AppTheme.Grid(grid);
+            ToQuaHan(grid);
             if (table.Columns.Count <= 5)
             {
                 grid.DataBindingComplete += (_,_) => {
@@ -97,9 +143,10 @@ internal static class BangKetQua
             page.Controls.Add(grid);
             grid.DataBindingComplete += (_,_) => {
                 foreach (DataGridViewColumn col in grid.Columns) col.HeaderText = Ten(col.Name);
+                AnMaNoiBo(grid, table);
             };
             foreach (DataGridViewColumn col in grid.Columns) col.HeaderText = Ten(col.Name);
             grid.CellDoubleClick += (_, e) => { if (e.RowIndex >= 0) onDouble(grid); };
         }
     }
-}
+}

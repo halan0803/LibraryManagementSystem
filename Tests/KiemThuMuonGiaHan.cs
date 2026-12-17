@@ -117,14 +117,17 @@ internal static class KiemThuMuonGiaHan
         f.App.ThanhToan.GhiChoDoiSoat(f.ThuThu, MaMoi(), maKhoan, "Cần kiểm tra chứng từ");
         var du = new[] { new TienThu(maKhoan, 10000m) };
         TuChoi("DOI_SOAT", () => f.App.ThanhToan.XacNhanThu(f.ThuThu, MaMoi(), du, "Biên nhận"));
-        f.App.ThanhToan.DoiSoat(f.QuanLy, MaMoi(), maKhoan, "Đã kiểm tra chứng từ");
+        // Quản lý đối soát xong là tiền chuyển khoản đã về: khoản được ghi đã thu và có phiếu thu,
+        // thủ thư không thu lần hai (gửi lại cùng mã yêu cầu vẫn trả cùng kết quả).
         string yeuCau = MaMoi();
-        var phieu = f.App.ThanhToan.XacNhanThu(f.ThuThu, yeuCau, du, "Biên nhận");
-        Bang(phieu.MaPhieuThu, f.App.ThanhToan.XacNhanThu(f.ThuThu, yeuCau, du, "Biên nhận").MaPhieuThu);
+        f.App.ThanhToan.DoiSoat(f.QuanLy, yeuCau, maKhoan, "Đã kiểm tra chứng từ");
+        Bang(maKhoan, f.App.ThanhToan.DoiSoat(f.QuanLy, yeuCau, maKhoan, "Đã kiểm tra chứng từ"));
+        TuChoi("DA_THU", () => f.App.ThanhToan.XacNhanThu(f.ThuThu, MaMoi(), du, "Biên nhận"));
         f.MoLai();
         Bang(1, f.DocGiaoDich(tx => tx.Kho<PhieuThu>().LayTatCa().Count));
-        Bang(10000m, f.Doc<PhieuThu>(phieu.MaPhieuThu).TongTien);
-        Bang(phieu.MaPhieuThu, f.Doc<PhieuThu>(phieu.MaPhieuThu).ChiTiet.Single().MaPhieuThu);
+        var phieu = f.DocGiaoDich(tx => tx.Kho<PhieuThu>().LayTatCa().Single());
+        Bang(10000m, phieu.TongTien);
+        Bang(maKhoan, phieu.ChiTiet.Single().MaKhoan);
         Bang(TrangThaiKhoanThu.DaThuDu, f.Doc<KhoanThu>(maKhoan).TrangThai);
         Bang<DateOnly?>(ngayNhan, f.Doc<ChiTietMuon>("DM1").NgayNhan);
         Bang<DateOnly?>(f.Ngay, f.Doc<ChiTietMuon>("DM1").NgayKetThucNghiaVu);

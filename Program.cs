@@ -273,7 +273,7 @@ static int ChayKiemThu()
         KiemThuNenTang.RunAll, KiemThuTheThuVien.RunAll, KiemThuTheService.RunAll,
         KiemThuSachService.RunAll, KiemThuMuonGiaHan.RunAll, KiemThuHangChoService.RunAll,
         KiemThuHoSoService.RunAll, KiemThuSuCoService.RunAll, KiemThuTraCuuThongKeService.RunAll,
-        KiemThuTichHop.RunAll
+        KiemThuTichHop.RunAll, KiemThuTaiKhoanService.RunAll, KiemThuSuaLoiLan2.RunAll, KiemThuBoSungQuan.RunAll
     };
     int loi = 0;
     foreach (var suite in suites)
@@ -341,4 +341,4 @@ static T ChonEnum<T>() where T : struct, Enum
     var s = Nhap("Chọn " + typeof(T).Name);
     if (!Enum.TryParse<T>(s, true, out var kq) || !Enum.IsDefined(kq)) throw new FormatException("Giá trị không hợp lệ.");
     return kq;
-}
+}

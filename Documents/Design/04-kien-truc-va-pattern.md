@@ -24,8 +24,8 @@ Các lớp nghiệp vụ dùng chung cho hai phân hệ, không nhân đôi hồ
 | `Application/Interfaces` | Hợp đồng lưu trữ, giao dịch, kho sách, trường, nhật ký, thông báo và đồng hồ | Tách nghiệp vụ khỏi cách lưu JSON và cách kết nối cụ thể. |
 | `Application/Events`, `Observers` | Phát sự kiện để ghi nhật ký, tạo/gửi thông báo | Quyền nhận và dữ liệu nghiệp vụ được chốt trước; observer xử lý thông báo và nhật ký từ sự kiện đã lưu. |
 | `Infrastructure` | Cấu hình `appsettings.json`, đồng hồ hệ thống, nguồn trường giả lập, nhật ký, thông báo và hiện thực lưu trữ JSON | Thực thi hợp đồng; không tự quyết định hạn mức hoặc tỷ lệ bồi thường. |
-| `Presentation` | Các Form WinForms nhận dữ liệu, hiển thị kết quả, gọi service | Không trực tiếp tính phạt, quyết định quyền hay sửa trạng thái thực thể. |
-| `Program`, `AppBootstrapper`, `NghiepVuMuon` | `AppBootstrapper` nạp cấu hình và đồng hồ; `NghiepVuMuon` tạo kho JSON, service và observer; `Program` mở giao diện WinForms, hoặc chạy kiểm thử khi có tham số `--test` | Không dồn toàn bộ nghiệp vụ vào Main. |
+| `Presentation/WinForms` | Project riêng `LibraryManagementSystem.WinForms.csproj` tham chiếu project gốc. Các Form WinForms nhận dữ liệu, hiển thị kết quả, gọi service | Không trực tiếp tính phạt, quyết định quyền hay sửa trạng thái thực thể. |
+| `Program`, `AppBootstrapper`, `KhoiTaoDemo`, `NghiepVuMuon` | `AppBootstrapper` nạp cấu hình và đồng hồ; `KhoiTaoDemo` tạo nguồn trường giả lập, tạo `NghiepVuMuon` và dữ liệu mẫu khi kho còn trống; `NghiepVuMuon` tạo kho JSON, service và observer. `Presentation/WinForms/Program.cs` mở giao diện WinForms; `Program.cs` ở thư mục gốc là bản Console, chạy kiểm thử khi có tham số `--test` | Không dồn toàn bộ nghiệp vụ vào Main. |
 
 ### 2.1. Hai phân hệ
 
@@ -44,7 +44,7 @@ flowchart TD
     A --> D["Domain: thực thể và quy tắc"]
     I["Infrastructure: JSON và nguồn ngoài"] --> A
     I --> D
-    M["Program, AppBootstrapper, NghiepVuMuon: khởi tạo và kết nối"] --> P
+    M["Program, AppBootstrapper, KhoiTaoDemo, NghiepVuMuon: khởi tạo và kết nối"] --> P
     M --> I
     M --> A
 ```
@@ -172,6 +172,8 @@ Các hàng trên là nhóm chức năng, không bắt buộc mỗi hàng tương
 
 ### 6.1. Factory Method — tạo độc giả
 
+**Phụ trách:** Trần Thị Hà Lan (PH-A: cấp thẻ UC01, `TheService.CapThe`).
+
 **Mục đích:** tạo đúng đối tượng SinhVien/GiangVien qua hợp đồng chung, giữ luồng cấp thẻ không phụ thuộc chi tiết khởi tạo từng loại.
 
 | Vai trò | Lớp/phương thức |
@@ -190,6 +192,8 @@ TheService chọn creator theo loại đã được nguồn trường xác minh.
 
 ### 6.2. Strategy — tính phạt và xác định giá
 
+**Phụ trách:** Hoàng Văn Quân (PH-B: tính phạt khi trả sách UC05, định giá bồi thường UC08).
+
 | Nhóm | Hợp đồng | Hiện thực | Nơi sử dụng |
 | --- | --- | --- | --- |
 | Phạt quá hạn | IChinhSachPhat.TinhPhat(soNgay: int): decimal | PhatTheoNgay | MuonTraService khi nhận trả, SuCoService khi tính nghĩa vụ mất, ThanhToanService khi chốt lại khoản phạt, TraCuuThongKeService khi liệt kê dòng quá hạn. |
@@ -204,6 +208,8 @@ DinhGiaTheoGiaBia trả giá bìa có căn cứ. Khi thiếu giá bìa, service 
 **Kiểm chứng:** 2 ngày mở cửa quá hạn cho kết quả 10.000 đồng; không quá hạn là 0. Cuốn có giá bìa 100.000 dùng giá bìa; cuốn thiếu giá bìa có định giá được duyệt 120.000 dùng giá định lại. Hư nhẹ tương ứng 50.000/60.000; thiếu căn cứ giá bị từ chối chốt.
 
 ### 6.3. Observer — nhật ký và thông báo
+
+**Phụ trách:** Trần Thị Hà Lan (PH-A: thông báo quyền nhận, hết lượt của hàng chờ). Dùng chung cho cả hai phân hệ: mọi lệnh ghi nhật ký qua `NhatKyObserver`; nhắc quá hạn của PH-B cũng do `ThongBaoObserver` gửi.
 
 | Vai trò | Thành phần |
 | --- | --- |
@@ -223,11 +229,19 @@ ThongBaoObserver có thêm TaoNhacQuaHan(ngay: DateOnly), GuiLai(phien, maYeuCau
 
 Observer giảm phụ thuộc trực tiếp giữa service nghiệp vụ và xử lý thông báo, nhưng cần theo dõi thứ tự, lỗi và yêu cầu lặp.
 
+### 6.4. Đánh giá hiệu quả
+
+| Mẫu | Lợi ích thấy được trong code | Hạn chế hiện tại |
+| --- | --- | --- |
+| Factory Method | `TheService.CapThe` chỉ làm việc với `DocGiaCreator` và kiểu `DocGia`; thêm loại độc giả mới chỉ cần một lớp con của `DocGia` và một creator mới. | Việc chọn creator vẫn là `switch` trong `TheService.CapThe`, và lớp con mới phải khai báo thêm `JsonDerivedType` trên `DocGia` để lưu JSON được. |
+| Strategy | `PhatTheoNgay` được tạo một lần trong `NghiepVuMuon` và truyền qua constructor cho `MuonTraService`, `ThanhToanService`, `SuCoService`, `TraCuuThongKeService`; đổi cách tính phạt chỉ cần đổi một dòng ở `NghiepVuMuon`. | Chính sách định giá được chọn bằng `new` ngay trong `SuCoService.ChotBoiThuong`, nên thêm cách định giá mới vẫn phải sửa service. |
+| Observer | Service không gọi trực tiếp nhật ký hay thông báo; thêm kênh mới chỉ cần một lớp hiện thực `IThuVienObserver` và một lệnh `DangKy` trong `NghiepVuMuon`. Một observer lỗi không làm hỏng giao dịch hay observer khác. | Observer chạy đồng bộ sau commit; sự kiện lỗi phải chờ `XuLyTonDong` ở lần commit sau mới được phát lại. |
+
 ## 7. Thiết kế lưu trữ JSON
 
 ### 7.1. Cấu trúc dữ liệu lưu
 
-Sử dụng một tệp dữ liệu chính `Data/thu-vien.json` chứa ảnh chụp đầy đủ trạng thái; cấu hình ở `appsettings.json` cùng thư mục với tệp chạy. Cấu hình ghi đường dẫn dữ liệu tương đối với thư mục ứng dụng. Tệp chính có phiên bản cấu trúc (`PhienBanCauTruc`) và số phiên bản dữ liệu (`PhienBanDuLieu`) để kiểm tra khi nạp.
+Sử dụng một tệp dữ liệu chính `Data/demo-thu-vien.json` (đường dẫn tương đối với thư mục chứa tệp chạy) chứa ảnh chụp đầy đủ trạng thái; cấu hình ở `appsettings.json` cùng thư mục với tệp chạy. Tệp chính có phiên bản cấu trúc (`PhienBanCauTruc`) và số phiên bản dữ liệu (`PhienBanDuLieu`) để kiểm tra khi nạp.
 
 | Nhóm dữ liệu | Nội dung |
 | --- | --- |
@@ -269,7 +283,7 @@ Theo Q01, rollback dữ liệu không có nghĩa sách hoặc tiền thật đã
 
 ConfigurationLoader đọc `appsettings.json` thành CauHinhThuVien gồm ngày nghỉ đặc biệt, giờ đóng cửa 17:00, đơn giá phạt 5.000 đồng và đường dẫn dữ liệu. Lịch mở cửa thứ Hai–thứ Bảy được cố định trong LichMoCua. `CauHinhThuVien.KiemTra()` từ chối giờ đóng cửa khác 17:00, đơn giá khác 5.000 đồng, đường dẫn tuyệt đối hoặc ngày nghỉ trùng, nên giao diện không đổi được chính sách.
 
-Khi khởi động, Program tạo `AppBootstrapper`: nạp và kiểm tra `appsettings.json` → tạo đồng hồ hệ thống → tính đường dẫn dữ liệu. Program tạo nguồn trường giả lập `DonViTruongGiaLap` rồi gọi `MoNghiepVuMuon`. `NghiepVuMuon` lần lượt: mở `JsonDataStore` (khóa `.lock`, kiểm tra tệp) → tạo `JsonTransactionManager` → tạo `LichMoCua` → tạo `TaiKhoanService` và `BoDieuPhoi` → tạo `PhatTheoNgay` và các service → tạo publisher, đăng ký hai observer. Sau đó Program mở Form đăng nhập. Factory không tạo sẵn lúc khởi động; `TheService.CapThe` tạo creator khi cần. Các service nhận đúng phụ thuộc qua constructor, cùng dùng dữ liệu và lịch của phiên chạy.
+Khi khởi động, Program tạo `AppBootstrapper`: nạp và kiểm tra `appsettings.json` → tạo đồng hồ hệ thống → tính đường dẫn dữ liệu. Program gọi `KhoiTaoDemo.Mo(boot, duongDan)` với `duongDan` là `Data/demo-thu-vien.json`; hàm này tạo nguồn trường giả lập `DonViTruongGiaLap` rồi tạo `NghiepVuMuon`, nếu chưa có tệp dữ liệu thì tạo dữ liệu mẫu. `NghiepVuMuon` lần lượt: mở `JsonDataStore` (khóa `.lock`, kiểm tra tệp) → tạo `JsonTransactionManager` → tạo `LichMoCua` → tạo `TaiKhoanService` và `BoDieuPhoi` → tạo `PhatTheoNgay` và các service → tạo publisher, đăng ký hai observer. Sau đó Program mở Form đăng nhập; đăng nhập thành công thì mở màn hình chính theo vai trò. Khi thủ thư hoặc quản lý đăng nhập, chương trình tự gọi `ThongBaoObserver.TaoNhacQuaHan` và `HangChoService.XuLyHetLuot`. Factory không tạo sẵn lúc khởi động; `TheService.CapThe` tạo creator khi cần. Các service nhận đúng phụ thuộc qua constructor, cùng dùng dữ liệu và lịch của phiên chạy.
 
 NghiepVuException biểu diễn vi phạm nghiệp vụ như hết hạn thẻ, vượt hạn mức hoặc không có quyền. Lỗi đọc/ghi file được xử lý riêng, giữ thông tin phục vụ đối soát; giao diện không hiển thị mật khẩu hoặc dữ liệu nhạy cảm trong thông báo lỗi. Không bắt mọi lỗi rồi trả thành công hoặc danh sách rỗng.
 
@@ -293,3 +307,25 @@ Ngày hiện tại lấy qua `IDongHo` (hiện thực `DongHoHeThong`, giờ Vi�
 | JSON | Lỗi ghi tệp tạm; mở lại; gửi lại mã yêu cầu | Dữ liệu không dở; đọc được trạng thái hợp lệ và không xử lý thành công hai lần. |
 
 Mỗi ca ghi dữ liệu đầu vào, điều kiện, kết quả mong đợi và kết quả thực tế sau khi chạy, các ca chưa chạy ghi “Chưa thực hiện”. 
+
+### 9.1. Kết quả chạy kiểm thử
+
+Chạy bằng `dotnet run -- --test` ngày 17/12/2026: **13 bộ, 88 ca, 0 lỗi**.
+
+| Bộ kiểm thử | Phân hệ / UC | Người viết | Số ca | Kết quả |
+| --- | --- | --- | --- | --- |
+| KiemThuNenTang | Nền tảng chung | Lan | 12 | Đạt |
+| KiemThuTheThuVien | UC01, UC02 | Lan | 4 | Đạt |
+| KiemThuTheService | UC01, UC02 | Lan, Quân | 7 | Đạt |
+| KiemThuSachService | UC11 | Lan | 7 | Đạt |
+| KiemThuHangChoService | UC06, UC07 | Lan | 7 | Đạt |
+| KiemThuHoSoService | UC10 | Lan | 5 | Đạt |
+| KiemThuMuonGiaHan | UC03, UC04, UC05 | Quân | 6 | Đạt |
+| KiemThuSuCoService | UC08, UC09 | Quân | 5 | Đạt |
+| KiemThuTraCuuThongKeService | UC12 | Quân | 8 | Đạt |
+| KiemThuTichHop | 8 nhóm chức năng | Quân | 1 | Đạt |
+| KiemThuTaiKhoanService | Đăng nhập, tài khoản | Quân | 7 | Đạt |
+| KiemThuSuaLoiLan2 | Nhiều UC | Quân | 8 | Đạt |
+| KiemThuBoSungQuan | UC04, UC05, UC06, UC08 | Quân | 11 | Đạt |
+
+Lan 42 ca, Quân 46 ca (KiemThuTheService tính cho Lan).

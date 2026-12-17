@@ -147,13 +147,13 @@ Các mã liên kết trong bảng thể hiện quan hệ của sơ đồ lớp. 
 | --- | --- | --- |
 | `MaTaiKhoan` | `string` | Mã định danh duy nhất của TaiKhoan; không đổi hoặc tái sử dụng cho bản ghi khác. |
 | `TenDangNhap` | `string` | Tên đăng nhập duy nhất. |
-| `MatKhauBam` | `string` | Dữ liệu mật khẩu đã băm kèm tham số/salt phù hợp; không lưu mật khẩu rõ. |
+| `MatKhauBam` | `string` | Mật khẩu băm bằng PBKDF2-SHA256 kèm số vòng và salt ngẫu nhiên; không lưu mật khẩu rõ. Mật khẩu có ít nhất 8 ký tự. |
 | `VaiTro` | `VaiTro` | Vai trò độc giả/thủ thư/quản lý; quyền phải kiểm tra ở service. |
 | `TrangThai` | `TrangThaiTaiKhoan` | Trạng thái của TaiKhoan, theo `TrangThaiTaiKhoan`; chỉ chuyển qua nghiệp vụ hợp lệ. |
 | `MaDocGia` | `string?` | Chủ tài khoản độc giả; độc quyền với MaNhanVien. |
 | `MaNhanVien` | `string?` | Chủ tài khoản nhân viên; đúng một trong hai mã chủ sở hữu có giá trị. |
 
-**Phương thức:** `XacThuc(matKhau: string): bool`; `VoHieuHoa(): void`; `Khoa(): void`.
+**Phương thức:** `XacThuc(matKhau: string): bool`; `DoiMatKhau(matKhauCu: string, matKhauMoi: string): void`; `VoHieuHoa(): void`; `Khoa(): void`; `MoKhoa(): void`.
 
 **Bất biến:** Một tài khoản thuộc độc giả hoặc nhân viên, không đồng thời cả hai; vô hiệu hóa không xóa lịch sử.
 
@@ -194,7 +194,7 @@ Các mã liên kết trong bảng thể hiện quan hệ của sơ đồ lớp. 
 | `QuyenSoHuu` | `QuyenSoHuuSach` | ThuVien hoặc NguoiDoc; sách tìm lại sau tất toán thuộc người đọc theo BR34. |
 | `MaPheDuyetGia` | `string?` | Phê duyệt định giá còn hiệu lực cho giá được sử dụng. |
 
-**Phương thức:** `CoTheMuon(): bool`; `DungDuoc(): bool`; `DanhDauMuon(): void`; `NhanTra(tinhTrang: TinhTrangSach): void`; `ChuyenKe(maKe: string, viTri: string?): void`; `ThanhLy(): void`.
+**Phương thức:** `CoTheMuon(): bool`; `DungDuoc(): bool`; `DanhDauMuon(): void`; `NhanTra(tinhTrang: TinhTrangSach): void`; `HoanTatSuaChua(tinhTrangMoi: TinhTrangSach): void`; `ChuyenKe(maKe: string, viTri: string?): void`; `ThanhLy(): void`.
 
 **Bất biến:** Mã duy nhất; không đồng thời giao cho hai người; trạng thái thay qua nghiệp vụ. Cuốn thanh lý không có kệ hiện hành.
 
@@ -408,7 +408,7 @@ Các mã liên kết trong bảng thể hiện quan hệ của sơ đồ lớp. 
 | `SoTienDaThu` | `decimal` | Tổng tiền đã thu, chỉ tăng trong `XacNhanThuDu`. |
 | `ChoXacMinhTienNhan` | `bool` | Đánh dấu đã nhận tiền nhưng chưa xác minh được chứng từ, cần đối soát trước khi thu lại (Q01). |
 
-**Phương thức:** `SoTienConNo(): decimal`; `XacNhanThuDu(tien: decimal): void`; `ChotLai(tien: decimal): void` (internal); `TatToanBangSach(): void` (internal); `ChoDoiSoatTienNhan(): void` (internal); `HoanTatDoiSoat(): void` (internal); `HuyDoTimLai(): void` (internal).
+**Phương thức:** `SoTienConNo(): decimal`; `XacNhanThuDu(tien: decimal): void`; `ChotLai(tien: decimal): void` (internal); `TatToanBangSach(): void` (internal); `ChoDoiSoatTienNhan(): void` (internal); `HoanTatDoiSoat(): decimal` (internal, trả số tiền vừa ghi nhận đã thu; 0 nếu không thu); `HuyDoTimLai(): void` (internal).
 
 **Bất biến:** Tách phạt và bồi thường; không trả góp khoản đã chốt, nhưng được ghi nhận phần phạt tăng sau lần thu trước đến tất toán Q02; không thu trùng. SoTienConNo bằng SoTienChot trừ SoTienDaThu, không âm; khoản ở trạng thái DaHuy hoặc DaTatToanBangSach không còn nợ. XacNhanThuDu chỉ được gọi từ ThanhToanService sau khi có chứng từ thực nhận và phải kiểm tra đủ phần còn phải thu. Chốt lại phạt không sửa số tiền trên phiếu thu cũ.
 
@@ -578,7 +578,7 @@ Các enum phân loại còn lại gồm: `LoaiDocGia` (SinhVien/GiangVien), `Vai
 - Báo mất: CuonSach = Mat, ChiTietMuon = MatChoXuLy; giữ hạn mức và tiếp tục tính phạt theo Q02. Tìm lại trước tất toán chuyển sang quy trình nhận trả; nghĩa vụ bồi thường mất được hủy và khoản đã nhận phải đối soát.
 - Tất toán mất: chỉ khi bồi thường và tiền phạt đủ điều kiện mới ghi NgayKetThucNghiaVu. Tìm lại sau tất toán không ghi một lần trả mới; cuốn cũ thuộc người đọc, không tái lưu thông.
 - Người thứ nhất mượn thành công: kết thúc đợt; lượt chưa kích hoạt của người thứ hai kết thúc cùng đợt, nhưng DangKyCho có thể trở lại DangCho sau kiểm tra hợp lệ theo dòng nguồn mới.
-- Khi cuốn hỏng đã sửa xong, nhân viên kiểm tra lại trước khi xét hàng chờ. Không phục hồi hạn nhận cũ đã trôi qua; cấp lượt hợp lệ với thời hạn mới từ lúc thực sự cấp quyền. Quy tắc tối đa hai người vẫn áp dụng trong mỗi đợt.
+- Khi cuốn hỏng đã sửa xong, nhân viên gọi `SachService.HoanTatSuaChua`: cuốn chuyển từ DangSua sang ChoXetUuTien với tình trạng Tot hoặc HaoMon, rồi được xét hàng chờ như khi vừa trả. Không phục hồi hạn nhận cũ đã trôi qua; cấp lượt hợp lệ với thời hạn mới từ lúc thực sự cấp quyền. Quy tắc tối đa hai người vẫn áp dụng trong mỗi đợt.
 
 
 **đối chiếu khi tích hợp**
@@ -605,14 +605,14 @@ Service thuộc `Application/Services` kiểm tra quyền, tải dữ liệu hi�
 | UC08 | `SuCoService.BaoMat()`, `DuyetDinhGia()`, `ChotBoiThuong()`, `ChotPhatMat()`, `TatToanMat()`; `MuonTraService.TraTungCuon()` khi sách hỏng hoặc tìm lại | Giá có căn cứ, phạt riêng; tìm lại phân nhánh trước/sau tất toán Q02. |
 | UC09 | `SuCoService.DuyetBanThayThe()`, `NhanBanThayThe()`, `DuyetThanhLy()`, `ThanhLy()` | Nhận bản mới có duyệt; thanh lý có căn cứ, mã cuốn mới khác cũ. |
 | UC10 | `HoSoService.XemNghiaVu()`, `XacNhanNghiaVu()`, `DongHoSo()`, `HanCheKhiBuocRoiTruong()`, `DanhSach()` | Đối soát sách/nợ, dừng quyền hoặc đóng đúng điều kiện, giữ lịch sử. |
-| UC11 | `SachService.ThemDauSach()`, `CapNhatDauSach()`, `NhapCuon()`, `ChuyenKe()`, `LuuTacGia()`, `LuuTheLoai()`, `LuuNhaXuatBan()`, `LuuKe()`, `NgungDungKe()`, `DanhSachDauSach()`, `DanhSachCuon()`, `DanhMuc<T>()` | Quản lý ấn bản, tác giả, thể loại, NXB, kệ và bản vật lý; không sửa trực tiếp trạng thái để bỏ qua mượn/trả. |
-| UC12 | `TraCuuThongKeService.TraCuu()`, `XemNghiaVu()`, `XemSuCo()`, `ThongKe()` | Chỉ đọc dữ liệu đúng quyền; phân biệt dự kiến, phải thu và thực thu. |
+| UC11 | `SachService.ThemDauSach()`, `CapNhatDauSach()`, `NhapCuon()`, `ChuyenKe()`, `LuuTacGia()`, `LuuTheLoai()`, `LuuNhaXuatBan()`, `LuuKe()`, `NgungDungKe()`, `HoanTatSuaChua()`, `DanhSachDauSach()`, `DanhSachCuon()`, `DanhMuc<T>()` | Quản lý ấn bản, tác giả, thể loại, NXB, kệ và bản vật lý; không sửa trực tiếp trạng thái để bỏ qua mượn/trả. |
+| UC12 | `TraCuuThongKeService.TraCuu()`, `XemNghiaVu()`, `XemSuCo()`, `ThongKe()`, `DanhSachDangMuon()` | Chỉ đọc dữ liệu đúng quyền; phân biệt dự kiến, phải thu và thực thu. |
 
 ### 5.1. Hai service hỗ trợ
 
 | Service | Phương thức | Phạm vi |
 | --- | --- | --- |
-| `TaiKhoanService` | `DangNhap()`, `DangXuat()`, `KiemTraQuyen()`, `VoHieuHoa()` | Xác thực, vai trò và quyền trên đối tượng ở mọi UC; không chỉ ẩn nút. |
+| `TaiKhoanService` | `DangNhap()`, `DangXuat()`, `KiemTraQuyen()`, `DanhSach()`, `TaoTaiKhoanDocGia()`, `DoiMatKhau()`, `MoKhoa()`, `VoHieuHoa()` | Xác thực, vai trò và quyền trên đối tượng ở mọi UC; không chỉ ẩn nút. Nhập sai mật khẩu 5 lần liên tiếp thì khóa tài khoản, chỉ quản lý mở khóa. Thủ thư hoặc quản lý tạo tài khoản cho độc giả có hồ sơ hợp lệ; không tự vô hiệu hóa tài khoản đang đăng nhập. |
 | `KhoSachService` | `TimCuon()`, `DanhDauMuon()`, `DanhDauTra()` | Hiện thực IQuanLyKhoSach; truy cập trạng thái cuốn theo giao dịch đã kiểm tra. Không tự bỏ qua hàng chờ hoặc phê duyệt. |
 
 Tổng cộng 11 service đúng tên file: TheService, MuonTraService, GiaHanService, HangChoService, SuCoService, ThanhToanService, HoSoService, TaiKhoanService, SachService, KhoSachService, TraCuuThongKeService. Không tạo thêm service riêng chỉ để có một service cho mỗi UC. Ngoài ra `BoDieuPhoi` (`Lenh()`, `Doc()`) mở giao dịch, gọi kiểm tra quyền, chống xử lý lặp bằng `YeuCauDaXuLy`, commit rồi phát sự kiện; đây là thành phần dùng chung, không tính là service nghiệp vụ.
@@ -652,7 +652,7 @@ Mọi lệnh thay đổi nhận thêm ngữ cảnh người thực hiện đã x
 | SachService.ThemDauSach / CapNhatDauSach / NhapCuon / ChuyenKe / LuuTacGia / LuuTheLoai / LuuNhaXuatBan / LuuKe / NgungDungKe | Thông tin ấn bản/cuốn/tác giả/thể loại/NXB/kệ và mã đối tượng | Đối tượng hợp lệ đã lưu. |
 | SuCoService.DuyetDinhGia | Mã cuốn, giá định lại, căn cứ; người duyệt lấy từ phiên quản lý | PheDuyet và giá trên cuốn (`CuonSach.GiaDinhGia`); không đổi ngược giá sự cố đã chốt. |
 | TraCuuThongKeService.TraCuu / XemNghiaVu / XemSuCo / ThongKe | Từ khóa, bộ lọc, mã độc giả trong phạm vi quyền, khoảng ngày | Danh sách/bảng kết quả chỉ đọc; số dự kiến, phải thu và thực thu tách riêng. |
-| TaiKhoanService.DangNhap / KiemTraQuyen / VoHieuHoa | Thông tin đăng nhập hoặc tài khoản phiên; chức năng, đối tượng và lý do khi vô hiệu hóa | Phiên xác thực, kết quả kiểm tra hoặc trạng thái tài khoản; không trả mật khẩu/băm ra giao diện. |
+| TaiKhoanService.DangNhap / KiemTraQuyen / VoHieuHoa / TaoTaiKhoanDocGia / DoiMatKhau / MoKhoa | Thông tin đăng nhập hoặc tài khoản phiên; chức năng, đối tượng và lý do khi vô hiệu hóa; mã độc giả, tên đăng nhập và mật khẩu khi tạo tài khoản; mật khẩu cũ và mới khi đổi | Phiên xác thực, kết quả kiểm tra hoặc trạng thái tài khoản; không trả mật khẩu/băm ra giao diện. |
 | KhoSachService.TimCuon / DanhDauMuon / DanhDauTra | Phiên làm việc, mã cuốn, phiên bản cuốn; mã độc giả khi mượn; mã dòng và tình trạng nhận khi trả | CuonSach? khi tìm; cập nhật khi nằm trong giao dịch nghiệp vụ hợp lệ. |
 
 Các thao tác nhiều cuốn gọi lặp phương thức xử lý từng cuốn khi quy tắc cho phép trả từng phần; riêng LapPhieuMuon phải kiểm tra toàn bộ trước khi ghi. Trả sách không bắt buộc gọi thu tiền thành công mới được lưu ngày nhận thật.

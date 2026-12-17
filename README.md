@@ -81,10 +81,10 @@ Quy tắc, điều kiện và các trường hợp ngoại lệ được trình 
 | Framework giao diện | Windows Forms (WinForms), xây dựng ứng dụng desktop trên Windows. |
 | Môi trường phát triển | Visual Studio Code (VS Code). |
 | Công cụ hỗ trợ C# | Tiện ích C# Dev Kit và .NET SDK; sử dụng .NET CLI trong terminal của VS Code để biên dịch và chạy chương trình. |
-| Lưu trữ dữ liệu | Tệp JSON `Data/thu-vien.json` (đường dẫn khai báo trong `appsettings.json`); ghi qua tệp tạm và giữ bản dự phòng `.bak`; tách phần lưu trữ qua `IRepository<T>` và `ITransactionManager` để có thể thay đổi khi cần. |
+| Lưu trữ dữ liệu | Tệp JSON `Data/demo-thu-vien.json` nằm cạnh tệp chạy; lần chạy đầu nếu chưa có tệp thì `KhoiTaoDemo` tự tạo dữ liệu mẫu; ghi qua tệp tạm và giữ bản dự phòng `.bak`; tách phần lưu trữ qua `IRepository<T>` và `ITransactionManager` để có thể thay đổi khi cần. |
 | Quản lý mã nguồn | Git và GitHub để lưu mã nguồn, theo dõi thay đổi và phối hợp giữa các thành viên. |
 | Tài liệu | Markdown cho README; công cụ vẽ UML để mô tả các lớp và quan hệ. |
-| Kiểm thử | Bộ kiểm thử tự viết trong thư mục `Tests/` (10 bộ: KiemThuNenTang, KiemThuTheThuVien, KiemThuTheService, KiemThuSachService, KiemThuMuonGiaHan, KiemThuHangChoService, KiemThuHoSoService, KiemThuSuCoService, KiemThuTraCuuThongKeService, KiemThuTichHop), chạy bằng `dotnet run -- --test`; kiểm thử các luồng chức năng trên giao diện WinForms. |
+| Kiểm thử | Bộ kiểm thử tự viết trong thư mục `Tests/` (13 bộ, 88 ca: KiemThuNenTang, KiemThuTheThuVien, KiemThuTheService, KiemThuSachService, KiemThuMuonGiaHan, KiemThuHangChoService, KiemThuHoSoService, KiemThuSuCoService, KiemThuTraCuuThongKeService, KiemThuTichHop, KiemThuTaiKhoanService, KiemThuSuaLoiLan2, KiemThuBoSungQuan), chạy bằng `dotnet run -- --test`; kiểm thử các luồng chức năng trên giao diện WinForms. |
 
 Mã nguồn được phát triển trong VS Code trên máy tính, biên dịch và chạy bằng .NET CLI, sau đó đồng bộ lên GitHub. Cần cài đặt .NET SDK và tiện ích C# Dev Kit. 
 
@@ -98,14 +98,24 @@ Yêu cầu: Windows, .NET SDK 10.
 
 ```bash
 dotnet build
-dotnet run             # mở giao diện WinForms
-dotnet run -- --test   # chạy toàn bộ 10 bộ kiểm thử; mã thoát 0 nếu không có lỗi
+dotnet run --project Presentation/WinForms   # mở giao diện WinForms
+dotnet run -- --test                         # chạy toàn bộ 13 bộ kiểm thử; mã thoát 0 nếu không có lỗi
 ```
 
-- Cấu hình nằm trong `appsettings.json` cạnh tệp chạy: `DuongDanDuLieu`, `GioDongCua` (17:00), `DonGiaPhat` (5.000), `NgayNghiDacBiet`.
-- Dữ liệu lưu ở `Data/thu-vien.json` theo đường dẫn tương đối với thư mục chạy, nên chạy được trên máy khác.
-- Tài khoản mẫu: `thuthu`, `quanly`, `sv01`, `gv01`.
+- Cấu hình nằm trong `appsettings.json` cạnh tệp chạy: `GioDongCua` (17:00), `DonGiaPhat` (5.000), `NgayNghiDacBiet`.
+- Dữ liệu lưu ở `Data/demo-thu-vien.json` trong thư mục chứa tệp chạy (đường dẫn tương đối), nên chạy được trên máy khác. Nếu chưa có tệp, lần chạy đầu tự tạo dữ liệu mẫu: 10 đầu sách, 25 cuốn, 2 độc giả và 4 tài khoản.
+- Tài khoản mẫu (mật khẩu chung `Demo123!`): `thuthu` (thủ thư), `quanly` (quản lý), `sv01` (sinh viên), `gv01` (giảng viên). Nhập sai mật khẩu 5 lần liên tiếp thì tài khoản bị khóa, quản lý mở khóa lại.
 - Tệp `<tệp dữ liệu>.lock` ngăn hai tiến trình cùng ghi dữ liệu; đóng chương trình trước khi mở lần khác.
+
+### 4.2. Đóng gói thành một tệp chạy
+
+```bash
+dotnet publish Presentation/WinForms -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true
+```
+
+- Kết quả nằm trong `Presentation/WinForms/bin/Release/net10.0-windows/win-x64/publish/`: tệp `LibraryManagementSystem.WinForms.exe` và `appsettings.json`.
+- Chép cả thư mục `publish` sang máy Windows khác rồi mở tệp `.exe`; máy đó không cần cài .NET.
+- Muốn dùng dữ liệu đầy đủ đã chuẩn bị, chép thêm tệp `Data/demo-thu-vien.json` vào thư mục `Data` cạnh tệp `.exe`.
 
 ## 5. Các giai đoạn thực hiện 
 
@@ -134,3 +144,19 @@ dotnet run -- --test   # chạy toàn bộ 10 bộ kiểm thử; mã thoát 0 n�
 - Khi thay đổi thiết kế ảnh hưởng đến lớp khác, trao đổi và cập nhật tài liệu trước khi tích hợp.
 - Các thành viên cùng tích hợp chương trình, kiểm thử toàn hệ thống và rà soát báo cáo.
 - Cập nhật README theo tiến độ thực tế; chỉ đánh dấu hoàn thành sau khi chức năng đã được kiểm tra.
+
+## 7. Thành viên và tài liệu
+
+| Thành viên | Phân hệ | Use Case | Sơ đồ tuần tự | Mẫu thiết kế |
+| --- | --- | --- | --- | --- |
+| Trần Thị Hà Lan | PH-A — Độc giả, danh mục và hàng chờ | UC01, UC02, UC06, UC07, UC10, UC11 | UC01, UC06 → UC07 | Factory Method (tạo SinhVien/GiangVien khi cấp thẻ); Observer (thông báo quyền nhận, hết lượt; dùng chung cho nhật ký và nhắc quá hạn) |
+| Hoàng Văn Quân | PH-B — Lưu thông, sự cố và thống kê | UC03, UC04, UC05, UC08, UC09, UC12 | UC03, UC05 → UC07, UC08 → UC09 | Strategy (tính phạt quá hạn `IChinhSachPhat`; định giá bồi thường `IChinhSachDinhGia`) |
+
+Tài liệu:
+
+- [Phân tích yêu cầu](Documents/Analysis/01-phan-tich-yeu-cau.md)
+- [Đặc tả Use Case](Documents/Analysis/02-use-case.md)
+- [Thiết kế lớp](Documents/Design/03-thiet-ke-lop.md)
+- [Kiến trúc và mẫu thiết kế](Documents/Design/04-kien-truc-va-pattern.md)
+- [Sơ đồ lớp](<Documents/Design/UML/sơ đồ lớp.drawio>)
+- [Sơ đồ tuần tự](Documents/Design/UML/so_do_sequence_thu_vien.drawio)

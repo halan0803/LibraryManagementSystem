@@ -59,11 +59,21 @@ public sealed class ThanhToanService(BoDieuPhoi b, ILichMoCua lich, Domain.Strat
             {
                 Chuoi(canCu, nameof(canCu));
                 var khoan = b.Lay<KhoanThu>(maKhoan);
-                khoan.HoanTatDoiSoat();
+                var ngay = b.DongHo.HomNay;
+                var daThu = khoan.HoanTatDoiSoat();
                 var dong = b.Lay<ChiTietMuon>(khoan.MaDongMuon);
+                if (daThu > 0)
+                {
+                    // Tiền chuyển khoản đã được xác minh: lập phiếu thu để sổ thu khớp với khoản.
+                    var maPhieu = MaMoi();
+                    b.Them(new PhieuThu(maPhieu, khoan.MaDocGia, b.TaiKhoan.KiemTraQuyen(p)!.MaNhanVien!, ngay, canCu,
+                        [new ChiTietThu { MaDongThu = MaMoi(), MaKhoan = khoan.MaKhoan, SoTien = daThu, MaPhieuThu = maPhieu }],
+                        TrangThaiPhieuThu.DaXacNhan));
+                }
                 foreach (var suCo in b.TatCa<BienBanSuCo>().Where(x => x.MaKhoanBoiThuong == maKhoan && x.DaTimLai))
                     suCo.HoanTat();
-                CapNhatDongDaNhan(b, dong, b.DongHo.HomNay);
+                CapNhatDongDaNhan(b, dong, ngay);
+                if (daThu > 0) SuCoService.ThuTatToanMat(b, lich, phat, dong);
                 return maKhoan;
             });
 

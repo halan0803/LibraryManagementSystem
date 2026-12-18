@@ -250,6 +250,30 @@ public sealed class HangChoService
             b.ThongBao(p, cuon, dk.MaDocGia, lyDo + ". Chọn tiếp tục chờ bản thay thế hoặc hủy.", LoaiThongBao.SuCoHangCho);
         }
     }
+    // Cuốn hỏng đã sửa xong (đang ChoXetUuTien): kết thúc các đợt bị tạm dừng vì hỏng,
+    // cho các đăng ký đang tạm dừng (chưa chọn bỏ chờ) chờ tiếp, rồi xét giữ chỗ như khi vừa trả.
+    internal void XetSauSuaChuaTrongGiaoDich(PhienLamViec p, string cuon)
+    {
+        var c = b.Lay<CuonSach>(cuon);
+        foreach (var dot in b.TatCa<DotGiuCho>().Where(x => x.MaCuon == cuon && x.TrangThai == TrangThaiDotGiuCho.TamDung))
+            dot.KetThuc();
+        foreach (var dk in b.TatCa<DangKyCho>().Where(x => x.MaCuon == cuon && x.TrangThai == TrangThaiDangKyCho.TamDung))
+            dk.Chuyen(TrangThaiDangKyCho.DangCho);
+        var nguon = b.TatCa<ChiTietMuon>().Where(x => x.MaCuon == cuon && x.NgayNhan != null)
+            .OrderByDescending(x => x.NgayNhan).ThenByDescending(x => x.NgayMuon).FirstOrDefault();
+        if (nguon is not null && b.GiaoDich.Kho<LanSanSangDaXet>().LayTheoMa(cuon + ":" + nguon.MaDong) is null)
+        {
+            XetTrongGiaoDich(p, cuon, nguon.MaDong, "SuaXong:" + nguon.MaDong);
+            return;
+        }
+        // Không có lần trả nào làm nguồn (ví dụ cuốn nhập kho đã hỏng): báo người đang chờ đến mượn trực tiếp.
+        foreach (var dk in b.TatCa<DangKyCho>().Where(x => x.MaCuon == cuon && x.TrangThai == TrangThaiDangKyCho.DangCho))
+        {
+            KetThucDangKy(dk, "Cuốn đã sửa xong và sẵn sàng; mời mượn trực tiếp.");
+            b.ThongBao(p, cuon, dk.MaDocGia, $"Cuốn {cuon} đã sửa xong và sẵn sàng, mời đến mượn trực tiếp.", LoaiThongBao.QuyenNhan);
+        }
+        c.ChuyenTrangThai(TrangThaiCuonSach.SanSang);
+    }
     public string TamDungDot(PhienLamViec p, string yeuCau, string cuon, string lyDo) => b.Lenh(p, yeuCau, "TamDungDot", new { cuon, lyDo }, () => Quyen(p, null, true), () => { TamDungTrongGiaoDich(p, cuon, lyDo); return cuon; });
     public DangKyCho ChonTiepTuc(PhienLamViec p, string yeuCau, string dangKy, bool dongY) => b.Lenh(p, yeuCau, "ChonTiepTuc", new { dangKy, dongY }, () => Quyen(p, b.Lay<DangKyCho>(dangKy).MaDocGia), () => { var dk = b.Lay<DangKyCho>(dangKy); dk.ChonTiepTuc(dongY); if (!dongY) { dk.Huy("Không tiếp tục chờ bản thay thế"); dk.GhiThoiDiemKetThuc(b.DongHo.BayGio); XuLyHuyTrongGiaoDich(p, dk); } return dk; });
     public string ChuyenSangBanBoSung(PhienLamViec p, string yeuCau, string cuonCu, string cuonMoi, string suCo) => b.Lenh(p, yeuCau, "ChuyenSangBanBoSung", new { cuonCu, cuonMoi, suCo }, () => Quyen(p, null, true), () => ChuyenBanTrongGiaoDich(p, cuonCu, cuonMoi, suCo));

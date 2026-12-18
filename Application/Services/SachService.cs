@@ -6,10 +6,13 @@ namespace LibraryManagementSystem.Application.Services;
 public sealed class SachService
 {
     private readonly BoDieuPhoi b;
+    private readonly HangChoService? hangCho;
 
-    public SachService(BoDieuPhoi b)
+    // hangCho dùng để xét lại hàng chờ khi cuốn sửa xong; có thể bỏ trống trong kiểm thử chỉ dùng danh mục.
+    public SachService(BoDieuPhoi b, HangChoService? hangCho = null)
     {
         this.b = b;
+        this.hangCho = hangCho;
     }
 
     private void Quyen(PhienLamViec p, bool quanLy = false)
@@ -315,9 +318,11 @@ public sealed class SachService
             () => Quyen(p),
             () =>
             {
-                b.Lay<DauSach>(dauSach);
+                var dau = b.Lay<DauSach>(dauSach);
 
-                var cuon = new CuonSach(ma, dauSach, gia, tinhTrang);
+                // Để trống giá bìa thì cuốn dùng giá bìa của đầu sách,
+                // tránh phải duyệt định giá khi cuốn bị mất hoặc hỏng.
+                var cuon = new CuonSach(ma, dauSach, gia ?? dau.GiaBia, tinhTrang);
 
                 if (ke is not null)
                 {
@@ -332,6 +337,33 @@ public sealed class SachService
                 b.Them(cuon);
 
                 return cuon;
+            });
+    }
+
+    // Cuốn hư nhẹ đã sửa xong: đưa trở lại lưu thông và xét hàng chờ như lúc nhận trả.
+    public CuonSach HoanTatSuaChua(
+        PhienLamViec p,
+        string yc,
+        string ma,
+        TinhTrangSach tinhTrangMoi)
+    {
+        return b.Lenh(
+            p,
+            yc,
+            "HoanTatSuaChua",
+            new { ma, tinhTrangMoi },
+            () => Quyen(p),
+            () =>
+            {
+                var cuon = b.Lay<CuonSach>(ma);
+                cuon.HoanTatSuaChua(tinhTrangMoi);
+
+                if (hangCho is not null)
+                    hangCho.XetSauSuaChuaTrongGiaoDich(p, ma);
+                else
+                    cuon.ChuyenTrangThai(TrangThaiCuonSach.SanSang);
+
+                return b.Lay<CuonSach>(ma);
             });
     }
 

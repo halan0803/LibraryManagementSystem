@@ -24,6 +24,7 @@ public sealed class JsonDataStore : IDisposable
         catch (IOException e) { throw new IOException("Dữ liệu đang được một tiến trình khác sử dụng.", e); }
         try
         {
+            ChuyenDoiMaTaiKhoan.ThucHien(DuongDan);
             Doc();
         }
         catch { khoaTienTrinh.Dispose(); throw; }

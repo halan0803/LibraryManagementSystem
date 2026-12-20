@@ -31,7 +31,8 @@ public class KhoanThu
 
     public void XacNhanThuDu(decimal tien)
     {
-        YeuCau(TrangThai == TrangThaiKhoanThu.ChuaThu && tien > 0 && tien == SoTienConNo(),
+        YeuCau(TrangThai == TrangThaiKhoanThu.ChuaThu, "DA_THU", "Khoản này đã thu đủ hoặc không còn phải thu.");
+        YeuCau(tien > 0 && tien == SoTienConNo(),
             "TIEN", "Số tiền thực nhận phải bằng số còn thiếu của khoản có thể thu.");
         SoTienDaThu += tien;
         TrangThai = TrangThaiKhoanThu.DaThuDu;
@@ -62,16 +63,22 @@ public class KhoanThu
         TrangThai = TrangThaiKhoanThu.ChoDoiSoat;
     }
 
-    internal void HoanTatDoiSoat()
+    // Trả về số tiền vừa được ghi nhận là đã thu (0 nếu đối soát không thu tiền).
+    internal decimal HoanTatDoiSoat()
     {
         YeuCau(TrangThai == TrangThaiKhoanThu.ChoDoiSoat, "DOI_SOAT", "Khoản không chờ đối soát.");
         if (ChoXacMinhTienNhan)
         {
+            // Quản lý đã xác minh tiền chuyển khoản về đủ: ghi nhận số còn nợ là đã thu,
+            // không đưa khoản về "Chưa thu" nữa.
             ChoXacMinhTienNhan = false;
-            TrangThai = SoTienConNo() > 0 ? TrangThaiKhoanThu.ChuaThu : TrangThaiKhoanThu.DaThuDu;
-            return;
+            var tien = SoTienConNo();
+            SoTienDaThu += tien;
+            TrangThai = TrangThaiKhoanThu.DaThuDu;
+            return tien;
         }
         TrangThai = Loai == LoaiKhoanThu.BoiThuong ? TrangThaiKhoanThu.DaHuy : TrangThaiKhoanThu.DaThuDu;
+        return 0;
     }
 
     internal void TatToanBangSach()

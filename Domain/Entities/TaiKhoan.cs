@@ -41,14 +41,33 @@ public class TaiKhoan
         MaDocGia = maDocGia;
         MaNhanVien = maNhanVien;
         TrangThai = TrangThaiTaiKhoan.HoatDong;
+        MatKhauBam = Bam(matKhau);
+    }
+    // Băm một lần với chi phí như mật khẩu thật khi tên đăng nhập không tồn tại,
+    // để thời gian phản hồi không cho biết tài khoản có tồn tại hay không.
+    public static void BamGia(string? matKhau) =>
+        Rfc2898DeriveBytes.Pbkdf2(matKhau ?? "", new byte[16], 210000, HashAlgorithmName.SHA256, 32);
+    private static string Bam(string matKhau)
+    {
         byte[] salt = RandomNumberGenerator.GetBytes(16);
         const int rounds = 210000;
         var hash = Rfc2898DeriveBytes.Pbkdf2(matKhau, salt, rounds, HashAlgorithmName.SHA256, 32);
-        MatKhauBam = $"PBKDF2-SHA256${rounds}${Convert.ToBase64String(salt)}${Convert.ToBase64String(hash)}";
+        return $"PBKDF2-SHA256${rounds}${Convert.ToBase64String(salt)}${Convert.ToBase64String(hash)}";
     }
-    public bool XacThuc(string matKhau)
+    // Đổi mật khẩu: phải đúng mật khẩu cũ, mật khẩu mới tối thiểu 8 ký tự.
+    public void DoiMatKhau(string matKhauCu, string matKhauMoi)
     {
-        if (TrangThai != TrangThaiTaiKhoan.HoatDong || matKhau is null)
+        YeuCau(XacThuc(matKhauCu), "MAT_KHAU_CU", "Mật khẩu hiện tại không đúng.");
+        YeuCau(!string.IsNullOrWhiteSpace(matKhauMoi) && matKhauMoi.Length >= 8, "MAT_KHAU", "Mật khẩu có ít nhất 8 ký tự.");
+        YeuCau(matKhauMoi != matKhauCu, "MAT_KHAU", "Mật khẩu mới phải khác mật khẩu hiện tại.");
+        MatKhauBam = Bam(matKhauMoi);
+    }
+    public bool XacThuc(string matKhau) => TrangThai == TrangThaiTaiKhoan.HoatDong && KhopMatKhau(matKhau);
+
+    // So khớp mật khẩu, không xét trạng thái: dùng để chỉ cho người đã gõ đúng mật khẩu biết tài khoản đang bị khóa.
+    public bool KhopMatKhau(string matKhau)
+    {
+        if (matKhau is null)
             return false;
         try
         {
@@ -66,4 +85,9 @@ public class TaiKhoan
     }
     public void VoHieuHoa() => TrangThai = TrangThaiTaiKhoan.VoHieuHoa;
     public void Khoa() => TrangThai = TrangThaiTaiKhoan.BiKhoa;
-}
+    public void MoKhoa()
+    {
+        YeuCau(TrangThai == TrangThaiTaiKhoan.BiKhoa, "TAI_KHOAN", "Tài khoản không ở trạng thái bị khóa.");
+        TrangThai = TrangThaiTaiKhoan.HoatDong;
+    }
+}

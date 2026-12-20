@@ -85,6 +85,16 @@ public class CuonSach
         TinhTrangVatLy = tinhTrang;
         ChuyenTrangThai(DungDuoc() ? TrangThaiCuonSach.ChoXetUuTien : TrangThaiCuonSach.DangSua);
     }
+    // Cuốn hỏng đã sửa xong: ghi tình trạng mới và chờ xét hàng chờ như khi vừa trả.
+    public void HoanTatSuaChua(TinhTrangSach tinhTrangMoi)
+    {
+        YeuCau(QuyenSoHuu == QuyenSoHuuSach.ThuVien && TrangThaiLuuThong == TrangThaiCuonSach.DangSua,
+            "CHUA_SUA", "Chỉ hoàn tất sửa chữa cho cuốn của thư viện đang ở trạng thái đang sửa.");
+        YeuCau(tinhTrangMoi is TinhTrangSach.Tot or TinhTrangSach.HaoMon,
+            "TINH_TRANG", "Sau khi sửa, tình trạng phải là Tốt hoặc Hao mòn.");
+        TinhTrangVatLy = tinhTrangMoi;
+        ChuyenTrangThai(TrangThaiCuonSach.ChoXetUuTien);
+    }
     public void ChuyenKe(string maKe, string? viTri)
     {
         YeuCau(TrangThaiLuuThong != TrangThaiCuonSach.DaThanhLy, "THANH_LY", "Cuốn đã thanh lý.");

@@ -28,6 +28,17 @@ public sealed class TheService
             "Chưa xác minh được tư cách thuộc trường.");
     }
 
+    // Mã in trên thẻ và mã độc giả cần ngắn để gõ hoặc quét mã vạch (THE0003, DG0003).
+    // Chạy trong giao dịch của BoDieuPhoi.Lenh nên không sinh trùng mã.
+    private string MaDeDoc<T>(string tienTo, Func<T, string> layMa) where T : class
+    {
+        var dangCo = b.TatCa<T>().Select(layMa).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        int so = dangCo.Count + 1;
+        while (dangCo.Contains($"{tienTo}{so:D4}"))
+            so++;
+        return $"{tienTo}{so:D4}";
+    }
+
     public IReadOnlyList<TheThuVien> DanhSach(PhienLamViec p)
     {
         return b.Doc(() =>
@@ -72,7 +83,7 @@ public sealed class TheService
                             "LOAI", "Loại độc giả không hợp lệ.")
                     };
 
-                    dg = creator.TaoDocGia(MaMoi(), maTruong, hoTen);
+                    dg = creator.TaoDocGia(MaDeDoc<DocGia>("DG", x => x.MaDocGia), maTruong, hoTen);
                     b.Them<DocGia>(dg);
                 }
 
@@ -87,7 +98,7 @@ public sealed class TheService
                     "Đã có lịch sử thẻ. Hãy chọn cấp lại hoặc khôi phục.");
 
                 var the = new TheThuVien(
-                    MaMoi(), dg.MaDocGia, b.DongHo.HomNay);
+                    MaDeDoc<TheThuVien>("THE", x => x.MaThe), dg.MaDocGia, b.DongHo.HomNay);
 
                 b.Them(the);
                 return the;
@@ -118,7 +129,7 @@ public sealed class TheService
                 b.GiaoDich.Kho<TheThuVien>().CapNhat(theCu);
 
                 var theMoi = new TheThuVien(
-                    MaMoi(), maDocGia, b.DongHo.HomNay,
+                    MaDeDoc<TheThuVien>("THE", x => x.MaThe), maDocGia, b.DongHo.HomNay,
                     theCu.NgayHetHan, theCu.MaThe);
 
                 b.Them(theMoi);
@@ -163,4 +174,4 @@ public sealed class TheService
     {
         return DoiHan(p, yeuCau, maThe, true);
     }
-}
+}

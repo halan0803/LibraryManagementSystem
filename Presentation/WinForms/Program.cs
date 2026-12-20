@@ -16,7 +16,7 @@ internal static class Program
         try
         {
             var boot = new AppBootstrapper(AppContext.BaseDirectory);
-            var path = Path.Combine(AppContext.BaseDirectory, "Data", "demo-thu-vien.json");
+            var path = boot.DuongDanDuLieu;
             using var app = KhoiTaoDemo.Mo(boot, path);
             while (true)
             {

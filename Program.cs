@@ -25,7 +25,7 @@ if (args.Length != 0 && !args.SequenceEqual(new[] { "--demo" }))
 try
 {
     var boot = new AppBootstrapper(AppContext.BaseDirectory);
-    var duongDan = Path.Combine(AppContext.BaseDirectory, "Data", "demo-thu-vien.json");
+    var duongDan = boot.DuongDanDuLieu;
     using var app = KhoiTaoDemo.Mo(boot, duongDan);
 
     Console.WriteLine("HỆ THỐNG QUẢN LÝ THƯ VIỆN — CONSOLE DEMO");
@@ -341,4 +341,4 @@ static T ChonEnum<T>() where T : struct, Enum
     var s = Nhap("Chọn " + typeof(T).Name);
     if (!Enum.TryParse<T>(s, true, out var kq) || !Enum.IsDefined(kq)) throw new FormatException("Giá trị không hợp lệ.");
     return kq;
-}
+}

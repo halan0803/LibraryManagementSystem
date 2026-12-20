@@ -81,7 +81,7 @@ Quy tắc, điều kiện và các trường hợp ngoại lệ được trình 
 | Framework giao diện | Windows Forms (WinForms), xây dựng ứng dụng desktop trên Windows. |
 | Môi trường phát triển | Visual Studio Code (VS Code). |
 | Công cụ hỗ trợ C# | Tiện ích C# Dev Kit và .NET SDK; sử dụng .NET CLI trong terminal của VS Code để biên dịch và chạy chương trình. |
-| Lưu trữ dữ liệu | Tệp JSON `Data/demo-thu-vien.json` nằm cạnh tệp chạy; lần chạy đầu nếu chưa có tệp thì `KhoiTaoDemo` tự tạo dữ liệu mẫu; ghi qua tệp tạm và giữ bản dự phòng `.bak`; tách phần lưu trữ qua `IRepository<T>` và `ITransactionManager` để có thể thay đổi khi cần. |
+| Lưu trữ dữ liệu | Tệp JSON `Data/thu-vien.json` nằm cạnh tệp chạy; lần chạy đầu nếu chưa có tệp thì `KhoiTaoDemo` tự tạo dữ liệu mẫu; ghi qua tệp tạm và giữ bản dự phòng `.bak`; tách phần lưu trữ qua `IRepository<T>` và `ITransactionManager` để có thể thay đổi khi cần. |
 | Quản lý mã nguồn | Git và GitHub để lưu mã nguồn, theo dõi thay đổi và phối hợp giữa các thành viên. |
 | Tài liệu | Markdown cho README; công cụ vẽ UML để mô tả các lớp và quan hệ. |
 | Kiểm thử | Bộ kiểm thử tự viết trong thư mục `Tests/` (13 bộ, 88 ca: KiemThuNenTang, KiemThuTheThuVien, KiemThuTheService, KiemThuSachService, KiemThuMuonGiaHan, KiemThuHangChoService, KiemThuHoSoService, KiemThuSuCoService, KiemThuTraCuuThongKeService, KiemThuTichHop, KiemThuTaiKhoanService, KiemThuSuaLoiLan2, KiemThuBoSungQuan), chạy bằng `dotnet run -- --test`; kiểm thử các luồng chức năng trên giao diện WinForms. |
@@ -103,7 +103,7 @@ dotnet run -- --test                         # chạy toàn bộ 13 bộ kiểm 
 ```
 
 - Cấu hình nằm trong `appsettings.json` cạnh tệp chạy: `GioDongCua` (17:00), `DonGiaPhat` (5.000), `NgayNghiDacBiet`.
-- Dữ liệu lưu ở `Data/demo-thu-vien.json` trong thư mục chứa tệp chạy (đường dẫn tương đối), nên chạy được trên máy khác. Nếu chưa có tệp, lần chạy đầu tự tạo dữ liệu mẫu: 10 đầu sách, 25 cuốn, 2 độc giả và 4 tài khoản.
+- Dữ liệu lưu ở `Data/thu-vien.json` trong thư mục chứa tệp chạy (đường dẫn tương đối), nên chạy được trên máy khác. Nếu chưa có tệp, lần chạy đầu tự tạo dữ liệu mẫu: 10 đầu sách, 25 cuốn, 2 độc giả và 4 tài khoản.
 - Tài khoản mẫu (mật khẩu chung `Demo123!`): `thuthu` (thủ thư), `quanly` (quản lý), `sv01` (sinh viên), `gv01` (giảng viên). Nhập sai mật khẩu 5 lần liên tiếp thì tài khoản bị khóa, quản lý mở khóa lại.
 - Tệp `<tệp dữ liệu>.lock` ngăn hai tiến trình cùng ghi dữ liệu; đóng chương trình trước khi mở lần khác.
 
@@ -115,7 +115,7 @@ dotnet publish Presentation/WinForms -c Release -r win-x64 --self-contained true
 
 - Kết quả nằm trong `Presentation/WinForms/bin/Release/net10.0-windows/win-x64/publish/`: tệp `LibraryManagementSystem.WinForms.exe` và `appsettings.json`.
 - Chép cả thư mục `publish` sang máy Windows khác rồi mở tệp `.exe`; máy đó không cần cài .NET.
-- Muốn dùng dữ liệu đầy đủ đã chuẩn bị, chép thêm tệp `Data/demo-thu-vien.json` vào thư mục `Data` cạnh tệp `.exe`.
+- Muốn dùng dữ liệu đầy đủ đã chuẩn bị, chép thêm tệp `Data/thu-vien.json` vào thư mục `Data` cạnh tệp `.exe`.
 
 ## 5. Các giai đoạn thực hiện 
 

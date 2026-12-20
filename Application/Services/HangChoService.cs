@@ -1,6 +1,15 @@
 namespace LibraryManagementSystem.Application.Services;
 
-public sealed class HangChoService
+// Hợp đồng phân hệ A (Lan, hàng chờ) cung cấp cho phân hệ B (Quân, lưu thông và sự cố).
+// Các hàm *TrongGiaoDich chạy trong giao dịch do bên gọi mở, không tự commit.
+public interface IHangChoLienPhanHe
+{
+    void XetLaiNguoiHai(PhienLamViec phien, string maCuon, string maDocGia, string maDongMoi);
+    void TamDungTrongGiaoDich(PhienLamViec phien, string maCuon, string lyDo);
+    string ChuyenBanTrongGiaoDich(PhienLamViec phien, string maCuonCu, string maCuonMoi, string maSuCo);
+}
+
+public sealed class HangChoService : IHangChoLienPhanHe
 {
     private readonly BoDieuPhoi b; private readonly ILichMoCua lich;
     public HangChoService(BoDieuPhoi b, ILichMoCua lich)
@@ -294,4 +303,9 @@ public sealed class HangChoService
         XetTrongGiaoDich(p, cuonMoi, sc.MaDongMuon, bn.MaBienNhan);
         return cuonMoi;
     }
+
+    void IHangChoLienPhanHe.TamDungTrongGiaoDich(PhienLamViec p, string cuon, string lyDo)
+        => TamDungTrongGiaoDich(p, cuon, lyDo);
+    string IHangChoLienPhanHe.ChuyenBanTrongGiaoDich(PhienLamViec p, string cuonCu, string cuonMoi, string suCo)
+        => ChuyenBanTrongGiaoDich(p, cuonCu, cuonMoi, suCo);
 }

@@ -119,14 +119,14 @@ dotnet publish Presentation/WinForms -c Release -r win-x64 --self-contained true
 
 ## 5. Các giai đoạn thực hiện 
 
-| Thời gian | Giai đoạn | Công việc chính | Kết quả cần đạt |
-| --- | --- | --- | --- |
-| Tuần 1 — Ngày 1–3 | Phân tích yêu cầu | Mô tả hoạt động thư viện; xác định người sử dụng, phạm vi, chức năng và quy tắc mượn – trả; lựa chọn công nghệ. | Tài liệu yêu cầu, danh sách chức năng và ràng buộc nghiệp vụ được thống nhất. |
-| Tuần 1 — Ngày 4–7 | Phân tích và thiết kế | Xác định các lớp, trách nhiệm, thuộc tính, phương thức, bất biến và quan hệ; vẽ sơ đồ lớp; phác thảo giao diện, thiết kế lưu trữ và chia nhiệm vụ theo lớp. | Thiết kế ban đầu, chữ ký phương thức dùng chung, bảng phân công và kho mã nguồn. |
-| Tuần 2 — Ngày 8–11 | Xây dựng nền tảng chung và lập trình các chức năng | Khởi tạo khung dự án, cấu hình và các thành phần dùng chung; cài đặt các lớp theo phân công; xây dựng nghiệp vụ và lưu trữ; kiểm thử, tích hợp từng phần khi hoàn thành. | Nền tảng chung được thống nhất; các chức năng đã triển khai chạy được với dữ liệu mẫu và có thể tích hợp. |
-| Tuần 2 — Ngày 12–14 | Xây dựng giao diện và tích hợp | Hoàn thiện các màn hình chính; kết nối giao diện với nghiệp vụ; tích hợp mã nguồn của các thành viên và kiểm tra luồng mượn – trả. | Phiên bản đầu tiên thực hiện được các chức năng cốt lõi. |
-| Tuần 3 — Ngày 15–18 | Kiểm thử và hoàn thiện | Kiểm tra luồng bình thường, dữ liệu sai và trường hợp biên; kiểm tra lưu, tải lại dữ liệu; sửa lỗi và rà soát cách áp dụng OOP. | Bảng kết quả kiểm thử, lỗi đã xử lý và phiên bản chạy ổn định trong phạm vi đã chọn. |
-| Tuần 3 — Ngày 19–21 | Hoàn thiện tài liệu và bàn giao | Cập nhật README và sơ đồ theo mã nguồn thực tế; hoàn thiện báo cáo; chuẩn bị dữ liệu và kịch bản trình diễn; kiểm tra chạy trên máy khác. | Mã nguồn hoàn chỉnh, hướng dẫn chạy, báo cáo, kết quả kiểm thử và bản trình diễn. |
+| Giai đoạn | Công việc chính | Kết quả cần đạt |
+| --- | --- | --- |
+| Phân tích yêu cầu | Mô tả hoạt động thư viện; xác định người sử dụng, phạm vi, chức năng và quy tắc mượn – trả; lựa chọn công nghệ. | Tài liệu yêu cầu, danh sách chức năng và ràng buộc nghiệp vụ được thống nhất. |
+| Phân tích và thiết kế | Xác định các lớp, trách nhiệm, thuộc tính, phương thức, bất biến và quan hệ; vẽ sơ đồ lớp; phác thảo giao diện, thiết kế lưu trữ và chia nhiệm vụ theo lớp. | Thiết kế ban đầu, chữ ký phương thức dùng chung, bảng phân công và kho mã nguồn. |
+| Xây dựng nền tảng chung và lập trình các chức năng | Khởi tạo khung dự án, cấu hình và các thành phần dùng chung; cài đặt các lớp theo phân công; xây dựng nghiệp vụ và lưu trữ; kiểm thử, tích hợp từng phần khi hoàn thành. | Nền tảng chung được thống nhất; các chức năng đã triển khai chạy được với dữ liệu mẫu và có thể tích hợp. |
+| Xây dựng giao diện và tích hợp | Hoàn thiện các màn hình chính; kết nối giao diện với nghiệp vụ; tích hợp mã nguồn của các thành viên và kiểm tra luồng mượn – trả. | Phiên bản đầu tiên thực hiện được các chức năng cốt lõi. |
+| Kiểm thử và hoàn thiện | Kiểm tra luồng bình thường, dữ liệu sai và trường hợp biên; kiểm tra lưu, tải lại dữ liệu; sửa lỗi và rà soát cách áp dụng OOP. | Bảng kết quả kiểm thử, lỗi đã xử lý và phiên bản chạy ổn định trong phạm vi đã chọn. |
+| Hoàn thiện tài liệu và bàn giao | Cập nhật README và sơ đồ theo mã nguồn thực tế; hoàn thiện báo cáo; chuẩn bị dữ liệu và kịch bản trình diễn; kiểm tra chạy trên máy khác. | Mã nguồn hoàn chỉnh, hướng dẫn chạy, báo cáo, kết quả kiểm thử và bản trình diễn. |
 
 ## 6. Quy ước viết code
 
@@ -136,14 +136,6 @@ dotnet publish Presentation/WinForms -c Release -r win-x64 --self-contained true
 4. **Mỗi giao dịch có một nơi quyết định lưu:** Service điều phối nghiệp vụ sử dụng bộ điều phối chung `BoDieuPhoi` (`Application/Services/BoDieuPhoi.cs`, hàm `Lenh` cho lệnh thay đổi và `Doc` cho truy vấn). Khi mượn nhiều cuốn, toàn bộ yêu cầu phải được Commit hoặc Rollback trong cùng một giao dịch. Các thành phần được gọi bên trong không tự Commit riêng. Chỉ phát thông báo thành công sau khi Commit thành công.
 5. **Kiểm thử trước khi gộp:** Mỗi thay đổi nghiệp vụ phải build thành công và có kiểm thử cho cả trường hợp thành công lẫn trường hợp bị từ chối. Ví dụ, nếu một trong hai cuốn được yêu cầu không đủ điều kiện mượn, kiểm thử phải xác nhận hệ thống từ chối cả yêu cầu, không tạo phiếu và cuốn còn lại vẫn sẵn sàng.
 
-### Nguyên tắc phối hợp
-
-- Các thành viên cùng phân tích và thống nhất thiết kế trước khi chia lớp để lập trình.
-- Mỗi thành viên phụ trách các lớp cụ thể, cài đặt và kiểm thử phần được giao.
-- Thống nhất tên lớp, chữ ký phương thức, kiểu dữ liệu và cách xử lý lỗi để các phần có thể tích hợp.
-- Khi thay đổi thiết kế ảnh hưởng đến lớp khác, trao đổi và cập nhật tài liệu trước khi tích hợp.
-- Các thành viên cùng tích hợp chương trình, kiểm thử toàn hệ thống và rà soát báo cáo.
-- Cập nhật README theo tiến độ thực tế; chỉ đánh dấu hoàn thành sau khi chức năng đã được kiểm tra.
 
 ## 7. Thành viên và tài liệu
 
@@ -160,3 +152,4 @@ Tài liệu:
 - [Kiến trúc và mẫu thiết kế](Documents/Design/04-kien-truc-va-pattern.md)
 - [Sơ đồ lớp](<Documents/Design/UML/sơ đồ lớp.drawio>)
 - [Sơ đồ tuần tự](Documents/Design/UML/so_do_sequence_thu_vien.drawio)
+- [Kịch bản demo](Documents/05-kich-ban-demo.md).

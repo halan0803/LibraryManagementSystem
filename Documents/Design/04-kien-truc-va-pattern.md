@@ -242,7 +242,7 @@ Observer giảm phụ thuộc trực tiếp giữa service nghiệp vụ và x�
 
 ### 7.1. Cấu trúc dữ liệu lưu
 
-Sử dụng một tệp dữ liệu chính `Data/demo-thu-vien.json` (đường dẫn tương đối với thư mục chứa tệp chạy) chứa ảnh chụp đầy đủ trạng thái; cấu hình ở `appsettings.json` cùng thư mục với tệp chạy. Tệp chính có phiên bản cấu trúc (`PhienBanCauTruc`) và số phiên bản dữ liệu (`PhienBanDuLieu`) để kiểm tra khi nạp.
+Sử dụng một tệp dữ liệu chính `Data/thu-vien.json` (đường dẫn tương đối với thư mục chứa tệp chạy) chứa ảnh chụp đầy đủ trạng thái; cấu hình ở `appsettings.json` cùng thư mục với tệp chạy. Tệp chính có phiên bản cấu trúc (`PhienBanCauTruc`) và số phiên bản dữ liệu (`PhienBanDuLieu`) để kiểm tra khi nạp.
 
 | Nhóm dữ liệu | Nội dung |
 | --- | --- |
@@ -284,7 +284,7 @@ Theo Q01, rollback dữ liệu không có nghĩa sách hoặc tiền thật đã
 
 ConfigurationLoader đọc `appsettings.json` thành CauHinhThuVien gồm ngày nghỉ đặc biệt, giờ đóng cửa 17:00, đơn giá phạt 5.000 đồng và đường dẫn dữ liệu. Lịch mở cửa thứ Hai–thứ Bảy được cố định trong LichMoCua. `CauHinhThuVien.KiemTra()` từ chối giờ đóng cửa khác 17:00, đơn giá khác 5.000 đồng, đường dẫn tuyệt đối hoặc ngày nghỉ trùng, nên giao diện không đổi được chính sách.
 
-Khi khởi động, Program tạo `AppBootstrapper`: nạp và kiểm tra `appsettings.json` → tạo đồng hồ hệ thống → tính đường dẫn dữ liệu. Program gọi `KhoiTaoDemo.Mo(boot, duongDan)` với `duongDan` là `Data/demo-thu-vien.json`; hàm này tạo nguồn trường giả lập `DonViTruongGiaLap` rồi tạo `NghiepVuMuon`, nếu chưa có tệp dữ liệu thì tạo dữ liệu mẫu. `NghiepVuMuon` lần lượt: mở `JsonDataStore` (khóa `.lock`, kiểm tra tệp) → tạo `JsonTransactionManager` → tạo `LichMoCua` → tạo `TaiKhoanService` và `BoDieuPhoi` → tạo `PhatTheoNgay` và các service → tạo publisher, đăng ký hai observer. Sau đó Program mở Form đăng nhập; đăng nhập thành công thì mở màn hình chính theo vai trò. Khi thủ thư hoặc quản lý đăng nhập, chương trình tự gọi `ThongBaoObserver.TaoNhacQuaHan` và `HangChoService.XuLyHetLuot`. Factory không tạo sẵn lúc khởi động; `TheService.CapThe` tạo creator khi cần. Các service nhận đúng phụ thuộc qua constructor, cùng dùng dữ liệu và lịch của phiên chạy.
+Khi khởi động, Program tạo `AppBootstrapper`: nạp và kiểm tra `appsettings.json` → tạo đồng hồ hệ thống → tính đường dẫn dữ liệu. Program gọi `KhoiTaoDemo.Mo(boot, duongDan)` với `duongDan` là `Data/thu-vien.json`; hàm này tạo nguồn trường giả lập `DonViTruongGiaLap` rồi tạo `NghiepVuMuon`, nếu chưa có tệp dữ liệu thì tạo dữ liệu mẫu. `NghiepVuMuon` lần lượt: mở `JsonDataStore` (khóa `.lock`, kiểm tra tệp) → tạo `JsonTransactionManager` → tạo `LichMoCua` → tạo `TaiKhoanService` và `BoDieuPhoi` → tạo `PhatTheoNgay` và các service → tạo publisher, đăng ký hai observer. Sau đó Program mở Form đăng nhập; đăng nhập thành công thì mở màn hình chính theo vai trò. Khi thủ thư hoặc quản lý đăng nhập, chương trình tự gọi `ThongBaoObserver.TaoNhacQuaHan` và `HangChoService.XuLyHetLuot`. Factory không tạo sẵn lúc khởi động; `TheService.CapThe` tạo creator khi cần. Các service nhận đúng phụ thuộc qua constructor, cùng dùng dữ liệu và lịch của phiên chạy.
 
 NghiepVuException biểu diễn vi phạm nghiệp vụ như hết hạn thẻ, vượt hạn mức hoặc không có quyền. Lỗi đọc/ghi file được xử lý riêng, giữ thông tin phục vụ đối soát; giao diện không hiển thị mật khẩu hoặc dữ liệu nhạy cảm trong thông báo lỗi. Không bắt mọi lỗi rồi trả thành công hoặc danh sách rỗng.
 

@@ -103,7 +103,9 @@ dotnet run -- --test                         # chạy toàn bộ 13 bộ kiểm 
 ```
 
 - Cấu hình nằm trong `appsettings.json` cạnh tệp chạy: `GioDongCua` (17:00), `DonGiaPhat` (5.000), `NgayNghiDacBiet`.
-- Dữ liệu lưu ở `Data/thu-vien.json` trong thư mục chứa tệp chạy (đường dẫn tương đối), nên chạy được trên máy khác. Nếu chưa có tệp, lần chạy đầu tự tạo dữ liệu mẫu: 10 đầu sách, 25 cuốn, 2 độc giả và 4 tài khoản.
+- Dữ liệu lưu ở `Data/thu-vien.json` trong thư mục chứa tệp chạy (đường dẫn tương đối, đặt trong `appsettings.json`), nên chạy được trên máy khác.
+- Bản WinForms kèm sẵn dữ liệu demo đầy đủ `Presentation/WinForms/Data/thu-vien.json` (358 độc giả, 402 đầu sách, 2.017 cuốn); khi build hoặc publish, tệp này được tự chép vào thư mục `Data` cạnh tệp chạy.
+- Bản Console không kèm dữ liệu: lần chạy đầu tự tạo dữ liệu mẫu nhỏ gồm 10 đầu sách, 25 cuốn, 2 độc giả và 4 tài khoản.
 - Tài khoản mẫu (mật khẩu chung `Demo123!`): `thuthu` (thủ thư), `quanly` (quản lý), `sv01` (sinh viên), `gv01` (giảng viên). Nhập sai mật khẩu 5 lần liên tiếp thì tài khoản bị khóa, quản lý mở khóa lại.
 - Tệp `<tệp dữ liệu>.lock` ngăn hai tiến trình cùng ghi dữ liệu; đóng chương trình trước khi mở lần khác.
 
@@ -113,9 +115,9 @@ dotnet run -- --test                         # chạy toàn bộ 13 bộ kiểm 
 dotnet publish Presentation/WinForms -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true
 ```
 
-- Kết quả nằm trong `Presentation/WinForms/bin/Release/net10.0-windows/win-x64/publish/`: tệp `LibraryManagementSystem.WinForms.exe` và `appsettings.json`.
+- Kết quả nằm trong `Presentation/WinForms/bin/Release/net10.0-windows/win-x64/publish/`: tệp `LibraryManagementSystem.WinForms.exe`, `appsettings.json` và thư mục `Data` chứa `thu-vien.json`.
 - Chép cả thư mục `publish` sang máy Windows khác rồi mở tệp `.exe`; máy đó không cần cài .NET.
-- Muốn dùng dữ liệu đầy đủ đã chuẩn bị, chép thêm tệp `Data/thu-vien.json` vào thư mục `Data` cạnh tệp `.exe`.
+- Dữ liệu demo đã có sẵn trong thư mục `Data` của bản publish, không cần chép thêm. Muốn chạy với dữ liệu mẫu nhỏ, xóa `Data/thu-vien.json` và `Data/thu-vien.json.bak` (nếu có) trước khi mở chương trình.
 
 ## 5. Các giai đoạn thực hiện 
 

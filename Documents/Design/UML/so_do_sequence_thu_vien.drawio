@@ -212,7 +212,7 @@
             <mxPoint x="1590" y="830" as="targetPoint" />
           </mxGeometry>
         </mxCell>
-        <mxCell id="uc01-m21" edge="1" parent="1" style="html=1;verticalAlign=bottom;endArrow=block;endFill=1;endSize=7;strokeColor=#1c2d42;fontColor=#1c2d42;fontSize=11;labelBackgroundColor=#FFFFFF;spacingBottom=1;fontFamily=Arial;" value="13: TaoDocGia(MaMoi(), maTruong, hoTen)">
+        <mxCell id="uc01-m21" edge="1" parent="1" style="html=1;verticalAlign=bottom;endArrow=block;endFill=1;endSize=7;strokeColor=#1c2d42;fontColor=#1c2d42;fontSize=11;labelBackgroundColor=#FFFFFF;spacingBottom=1;fontFamily=Arial;" value="13: TaoDocGia(MaDeDoc(&quot;DG&quot;…), maTruong, hoTen)">
           <mxGeometry relative="1" x="-0.002" as="geometry">
             <mxPoint x="565" y="879" as="sourcePoint" />
             <mxPoint x="1655" y="879" as="targetPoint" />
@@ -262,7 +262,7 @@
         <mxCell id="uc01-t29" parent="1" style="text;html=1;align=left;verticalAlign=middle;whiteSpace=nowrap;labelBackgroundColor=#FFFFFF;spacing=0;fontFamily=Arial;" value="&lt;span style=&quot;font-size:11px;color:#1c2d42&quot;&gt;17: YeuCau(dg chưa có TheThuVien nào, &amp;quot;DA_CO_THE&amp;quot;)&lt;/span&gt;" vertex="1">
           <mxGeometry height="16" width="289" x="601" y="1090" as="geometry" />
         </mxCell>
-        <mxCell id="uc01-m30" edge="1" parent="1" style="html=1;verticalAlign=bottom;endArrow=open;endSize=8;dashed=1;strokeColor=#1c2d42;fontColor=#1c2d42;fontSize=11;labelBackgroundColor=#FFFFFF;spacingBottom=1;fontFamily=Arial;" value="18: «create» new TheThuVien(MaMoi(),&lt;br&gt;   dg.MaDocGia, DongHo.HomNay)">
+        <mxCell id="uc01-m30" edge="1" parent="1" style="html=1;verticalAlign=bottom;endArrow=open;endSize=8;dashed=1;strokeColor=#1c2d42;fontColor=#1c2d42;fontSize=11;labelBackgroundColor=#FFFFFF;spacingBottom=1;fontFamily=Arial;" value="18: «create» new TheThuVien(MaDeDoc(&quot;THE&quot;…),&lt;br&gt;   dg.MaDocGia, DongHo.HomNay)">
           <mxGeometry relative="1" x="0.001" as="geometry">
             <mxPoint x="565" y="1142" as="sourcePoint" />
             <mxPoint x="1770" y="1142" as="targetPoint" />

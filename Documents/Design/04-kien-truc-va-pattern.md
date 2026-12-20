@@ -34,7 +34,7 @@ Các lớp nghiệp vụ dùng chung cho hai phân hệ, không nhân đôi hồ
 | PH-A — Độc giả, danh mục và hàng chờ | UC01, UC02, UC06, UC07, UC10, UC11 | Trần Thị Hà Lan |
 | PH-B — Lưu thông, sự cố và thống kê | UC03, UC04, UC05, UC08, UC09, UC12 | Hoàng Văn Quân |
 
-Các lớp thực thể được định nghĩa một lần và dùng chung qua các service.
+Các lớp thực thể được định nghĩa một lần và dùng chung qua các service. PH-B gọi hàng chờ của PH-A qua interface `IHangChoLienPhanHe` do `HangChoService` hiện thực: `MuonTraService` gọi `XetLaiNguoiHai`, `SuCoService` gọi `TamDungTrongGiaoDich` và `ChuyenBanTrongGiaoDich`.
 
 ### 2.2. Chiều phụ thuộc
 
@@ -112,6 +112,7 @@ HoSoService đối soát sách, sự cố và khoản thu của cả hai phân h
 | `IRepository<T>` | LayTheoMa, LayTatCa, Luu, CapNhat; hỗ trợ truy vấn và lưu thực thể, không xóa lịch sử tùy tiện. |
 | `ITransactionManager` | DangGiaoDich, BatDau, Kho<T>(), Commit, Rollback; bao trùm thay đổi cần nhất quán. Lưu JSON phải có cơ chế ghi nguyên tử/khôi phục phù hợp, không coi một loạt ghi file rời là giao dịch thành công. |
 | `IQuanLyKhoSach`, `KhoSachService` | TimCuon(phien, maCuon), DanhDauMuon(phien, maCuon, maDocGia, phienBan), DanhDauTra(phien, maCuon, maDong, tinhTrang, phienBan); phối hợp trạng thái cuốn, hai hàm cập nhật chỉ chạy trong giao dịch đang mở. |
+| `IHangChoLienPhanHe`, `HangChoService` | XetLaiNguoiHai(phien, maCuon, maDocGia, maDongMoi), TamDungTrongGiaoDich(phien, maCuon, lyDo), ChuyenBanTrongGiaoDich(phien, maCuonCu, maCuonMoi, maSuCo): string; hai hàm TrongGiaoDich chạy trong giao dịch do bên gọi mở, không tự commit. |
 | `IDonViTruongGateway`, `DonViTruongGiaLap` | DuDoiTuong, TinhTrang; dữ liệu giả lập ghi rõ là dữ liệu bài tập. |
 | `IKenhThongBao`, `ThongBaoTrongHeThong` | Gui(thongBao); lưu/gửi thông báo trong ứng dụng, chưa gửi email/SMS thật. |
 | `INhatKyService`, `NhatKyService` | Ghi(nhatKy); lưu người/thời điểm/đối tượng/căn cứ, không lưu mật khẩu. |

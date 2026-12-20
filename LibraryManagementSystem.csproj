@@ -5,6 +5,7 @@
     <TargetFramework>net10.0</TargetFramework>
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
+    <DefaultItemExcludes>$(DefaultItemExcludes);Presentation/WinForms/**</DefaultItemExcludes>
   </PropertyGroup>
 
   <ItemGroup>

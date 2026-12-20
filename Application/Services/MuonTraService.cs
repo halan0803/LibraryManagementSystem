@@ -8,7 +8,7 @@ public sealed record BienNhanMuon(string MaPhieu, string[] MaDong, DateOnly HanT
 public sealed record KetQuaTra(string MaDong, string? MaKhoanPhat, decimal TienPhat, string? MaSuCo);
 
 public sealed class MuonTraService(
-    BoDieuPhoi b, ILichMoCua lich, KhoSachService kho, HangChoService hangCho,
+    BoDieuPhoi b, ILichMoCua lich, IQuanLyKhoSach kho, IHangChoLienPhanHe hangCho,
     IChinhSachPhat phat)
 {
     public BienNhanMuon LapPhieuMuon(PhienLamViec p, string yeuCau, string maThe, IReadOnlyList<CuonMuon> danhSach)

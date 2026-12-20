@@ -17,11 +17,13 @@ public sealed class ThuVienEventPublisher
             observers.Add(observer);
     }
     public void HuyDangKy(IThuVienObserver observer) => observers.RemoveAll(x => x.Ten == observer.Ten);
-    public void Phat(SuKienThuVien suKien)
+    public void Phat(SuKienThuVien suKien) => Phat(suKien, observers.ToArray());
+
+    private void Phat(SuKienThuVien suKien, IReadOnlyList<IThuVienObserver> canXuLy)
     {
         if (tx.DangGiaoDich)
             throw new InvalidOperationException("Chỉ phát sự kiện sau khi giao dịch đã commit.");
-        foreach (var o in observers.ToArray())
+        foreach (var o in canXuLy)
         {
             try
             {
@@ -63,15 +65,23 @@ public sealed class ThuVienEventPublisher
     {
         if (tx.DangGiaoDich)
             throw new InvalidOperationException("Chỉ xử lý sự kiện sau khi giao dịch đã commit.");
-        SuKienThuVien[] events;
+        // Đọc một lần danh sách sự kiện và trạng thái xử lý, chỉ phát lại các cặp
+        // (sự kiện, observer) chưa thành công. Trước đây mỗi sự kiện cũ đều mở lại
+        // giao dịch (đọc lại cả tệp JSON), nên mỗi lệnh ghi chậm dần theo lịch sử.
+        List<(SuKienThuVien SuKien, IThuVienObserver[] Observer)> tonDong;
         try
         {
             tx.BatDau();
-            events = tx.Kho<SuKienThuVien>().LayTatCa().OrderBy(x => x.ThoiDiem).ToArray();
+            var daXong = tx.Kho<XuLySuKien>().LayTatCa()
+                .Where(x => x.ThanhCong).Select(x => x.MaXuLy).ToHashSet();
+            tonDong = tx.Kho<SuKienThuVien>().LayTatCa().OrderBy(x => x.ThoiDiem)
+                .Select(e => (e, observers.Where(o => !daXong.Contains(e.MaSuKien + ":" + o.Ten)).ToArray()))
+                .Where(x => x.Item2.Length > 0)
+                .ToList();
             tx.Rollback();
         }
         catch (Exception e) { tx.Rollback(); LoiLuuTrangThai = e.Message; return; }
-        foreach (var e in events)
-            Phat(e);
+        foreach (var (suKien, canXuLy) in tonDong)
+            Phat(suKien, canXuLy);
     }
 }

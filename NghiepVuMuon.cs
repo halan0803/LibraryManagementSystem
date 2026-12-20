@@ -36,9 +36,10 @@ public sealed class NghiepVuMuon : IDisposable
         Lich = new LichMoCua(cauHinh.NgayNghiDacBiet, cauHinh.GioDongCua);
         TaiKhoan = new TaiKhoanService(GiaoDich);
         var dieuPhoi = new BoDieuPhoi(GiaoDich, dongHo, TaiKhoan);
+        TaiKhoan.DieuPhoi = dieuPhoi;
         The = new TheService(dieuPhoi, nhaTruong);
         HangCho = new HangChoService(dieuPhoi, Lich);
-        Sach = new SachService(dieuPhoi);
+        Sach = new SachService(dieuPhoi, HangCho);
         HoSo = new HoSoService(dieuPhoi, HangCho);
         KhoSach = new KhoSachService(dieuPhoi, HangCho);
         var phat = new PhatTheoNgay(cauHinh.DonGiaPhat);
@@ -56,4 +57,4 @@ public sealed class NghiepVuMuon : IDisposable
     }
 
     public void Dispose() => khoDuLieu.Dispose();
-}
+}

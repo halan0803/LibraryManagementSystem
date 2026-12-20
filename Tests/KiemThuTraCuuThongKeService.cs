@@ -17,6 +17,7 @@ internal static class KiemThuTraCuuThongKeService
             ("Quyền xem nghĩa vụ và sự cố theo vai trò", KiemTraQuyen),
             ("Thống kê đúng kỳ, phân biệt phạt dự kiến, phải thu và thực thu", ThongKe),
             ("Kiểm tra bộ lọc và trả kết quả rỗng khi không có dữ liệu", KiemTraBoLoc),
+            ("Danh sách lượt đang mượn kèm tên sách, độc giả và lọc theo quyền", DanhSachDangMuon),
             ("Tra cứu và báo cáo chỉ đọc kho dữ liệu", ChiDocDuLieu)
         };
 
@@ -115,6 +116,22 @@ internal static class KiemThuTraCuuThongKeService
         Bang(0m, baoCao.TongThucThu);
     }
 
+    private static void DanhSachDangMuon(DuLieuKiemThu f)
+    {
+        var tatCa = f.TraCuu.DanhSachDangMuon(f.ThuThu);
+        Bang(string.Join(",", f.TraCuu.ThongKe(f.ThuThu, DateOnly.MinValue, f.Ngay).DangMuon
+            .Where(x => x.TrangThai == TrangThaiMuon.DangMuon).Select(x => x.MaDong).Order()),
+            string.Join(",", tatCa.Select(x => x.MaDong).Order()));
+        Bang(true, tatCa.Count > 0 && tatCa.All(x => x.TenSach.Length > 0 && x.HoTen.Length > 0 && x.MaTruong.Length > 0));
+        Bang(true, tatCa.Zip(tatCa.Skip(1)).All(x => x.First.HanTra <= x.Second.HanTra));
+        var dm1 = tatCa.SingleOrDefault(x => x.MaDong == "DM1");
+        if (dm1 != null) Bang(true, dm1.SoNgayQuaHan > 0);
+
+        var cuaToi = f.TraCuu.DanhSachDangMuon(f.DocGia);
+        Bang(true, cuaToi.All(x => x.MaDocGia == "DG1"));
+        Bang(tatCa.Count(x => x.MaDocGia == "DG1"), cuaToi.Count);
+    }
+
     private static void ChiDocDuLieu(DuLieuKiemThu f)
     {
         var banDau = f.DocFileDuLieu();
@@ -122,6 +139,7 @@ internal static class KiemThuTraCuuThongKeService
         f.TraCuu.TraCuu(f.DocGia);
         f.TraCuu.XemNghiaVu(f.DocGia);
         f.TraCuu.XemSuCo(f.QuanLy, "DG1");
+        f.TraCuu.DanhSachDangMuon(f.ThuThu);
         f.TraCuu.ThongKe(f.ThuThu, f.Ngay.AddDays(-20), f.Ngay);
 
         Bang(true, banDau.SequenceEqual(f.DocFileDuLieu()));

@@ -36,6 +36,19 @@ internal static class KiemTra
         return giaTri;
     }
 
+    // Mã ngắn, đọc được, tăng dần theo tiền tố (TK0003, TK0004...): lấy số lớn nhất đang có
+    // của các mã dạng <tiền tố><số> rồi cộng 1, nên mã cũ như TK01, TK02 vẫn được tính.
+    public static string MaTuanTu(string tienTo, IEnumerable<string> dangCo)
+    {
+        var tatCa = dangCo.ToHashSet(StringComparer.OrdinalIgnoreCase);
+        int so = tatCa
+            .Where(x => x.Length > tienTo.Length && x.StartsWith(tienTo, StringComparison.OrdinalIgnoreCase))
+            .Select(x => int.TryParse(x.AsSpan(tienTo.Length), System.Globalization.NumberStyles.None, null, out var n) ? n : 0)
+            .DefaultIfEmpty(0).Max() + 1;
+        while (tatCa.Contains($"{tienTo}{so:D4}")) so++;
+        return $"{tienTo}{so:D4}";
+    }
+
     public static string MaMoi()
     {
         return Guid.NewGuid().ToString("N");

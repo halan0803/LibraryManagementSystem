@@ -116,8 +116,7 @@ dotnet publish Presentation/WinForms -c Release -r win-x64 --self-contained true
 ```
 
 - Kết quả nằm trong `Presentation/WinForms/bin/Release/net10.0-windows/win-x64/publish/`: tệp `LibraryManagementSystem.WinForms.exe`, `appsettings.json` và thư mục `Data` chứa `thu-vien.json`.
-- Chép cả thư mục `publish` sang máy Windows khác rồi mở tệp `.exe`; máy đó không cần cài .NET.
-- Dữ liệu demo đã có sẵn trong thư mục `Data` của bản publish, không cần chép thêm. Muốn chạy với dữ liệu mẫu nhỏ, xóa `Data/thu-vien.json` và `Data/thu-vien.json.bak` (nếu có) trước khi mở chương trình.
+- Dữ liệu demo đã có sẵn trong thư mục `Data` của bản publish, không cần chép thêm.
 
 ## 5. Các giai đoạn thực hiện 
 

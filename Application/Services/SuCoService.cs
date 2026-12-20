@@ -5,7 +5,7 @@ namespace LibraryManagementSystem.Application.Services;
 
 public sealed record NghiaVuMat(string MaSuCo, string? KhoanPhat, decimal PhatConNo, string? KhoanBoiThuong, decimal BoiThuongConNo);
 
-public sealed class SuCoService(BoDieuPhoi b, HangChoService hangCho, ILichMoCua lich, IChinhSachPhat phat)
+public sealed class SuCoService(BoDieuPhoi b, IHangChoLienPhanHe hangCho, ILichMoCua lich, IChinhSachPhat phat)
 {
     public string BaoMat(PhienLamViec p, string yeuCau, string maDong, string minhChung) =>
         b.Lenh(p, yeuCau, nameof(BaoMat), new { maDong, minhChung }, () => ThuThu(p), () =>
